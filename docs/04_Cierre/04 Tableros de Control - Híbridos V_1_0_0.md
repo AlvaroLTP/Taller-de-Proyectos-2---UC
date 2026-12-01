@@ -36,6 +36,10 @@ Criterios propuestos: verde = objetivo técnico alcanzado o indicador financiero
 
 ![Variaciones EVM](ecologistica_graficos/variaciones.png)
 
+## Métrica de mejora operativa 
+
+Para la siguiente corrida comparable se adopta el **Índice de mejora de planificación (IMPS)**: `((distancia base − distancia optimizada) / distancia base) × 100`. El resultado se acepta como mejora cuando el mismo conjunto de pedidos y vehículos conserva el 100 % de asignaciones factibles, el tiempo de planificación es ≤30 s y el IMPS es ≥5 %. Esta meta es positiva y moderada; exige conservar la línea base y el escenario para impedir comparaciones artificiales.
+
 Al 17/11 el SV era −S/ 50 y el CV S/ 10; al cierre se obtiene SV = 0 y CV = S/ 20. La recuperación del alcance no cambia la fecha efectiva de cierre.
 
 ## 4. Flujo acumulado (áreas apiladas)
