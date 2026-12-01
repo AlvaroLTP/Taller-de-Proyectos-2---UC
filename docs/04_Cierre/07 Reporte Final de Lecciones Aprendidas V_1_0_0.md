@@ -12,7 +12,7 @@ La [retrospectiva de Sprint 4](../03_Implementacion/Sprint_4/02%20Retrospectiva%
 |---|---|---|---|---|
 | Las pruebas destructivas usaron SQLite e identidad desechable; las remotas de escritura/RLS/concurrencia no se realizaron | Una suite local no equivale a validación de PostgreSQL/Supabase | Añadir una puerta de salida con login por rol, RLS, escritura, rollback y concurrencia en entorno remoto desechable | Responsable técnico y QA | Antes de liberar: reporte reproducible por caso y entorno |
 | La revisión inicial informó US-015 al 80 % y US-021–024 al 50 %; el cierre técnico posterior quedó versionado el 30-11 | Los porcentajes de avance deben distinguirse del cierre técnico verificable | Enlazar cada historia a criterios, evidencia, decisión de aceptación y fecha cuando el proceso lo requiera | Product Owner / Scrum Master propuesto | Al cierre de cada sprint: exportación o captura Jira fechada |
-| BAC S/ 500 existe; AC no existe | Separar presupuesto de gasto evita falsas conclusiones EVM | Registrar comprobantes de gasto antes de calcular EVM | Responsable de gestión propuesto | En próximo corte: tabla PV/EV/AC trazable |
+| BAC/PV/EV S/ 500.00 y AC/EAC Cursor S/ 144.90 | Consolidar el costo al cierre permite medir eficiencia sin mezclar otros indicadores | Conservar BAC, AC, fecha de corte y fórmulas EVM | Responsable de gestión propuesto | Cierre: CPI/CSI 3.45; CV/VAC S/ 355.10 |
 | Mediana de lectura agrupada redujo de 2300.44 a 1947.04 ms, sin HTTP/autenticación | Las mejoras deben conservar alcance de medición | Versionar script, dataset, iteraciones, percentiles y ambiente para cada benchmark | Responsable técnico propuesto | Antes de comparar: protocolo y salida reproducible |
 | Simulación ambiental con 3.045 km, 0.77 kg CO₂ y S/ 4.20 | La mejora debe medirse contra el mismo escenario base | Aplicar IMPS: meta ≥5 % de reducción de distancia, 100 % de asignaciones factibles y planificación ≤30 s | Responsable de sostenibilidad propuesto | Próxima corrida: línea base, resultado y fuente conservados |
 | Hay capturas reales de CI, configuración RLS y render de interfaz; no hay serie de Jira/Kanban ni acta de retrospectiva | Los radiadores deben nacer del registro operativo y complementarse con evidencias técnicas | Capturar/exportar tableros por sprint; registrar retrospectiva con acciones y fecha | Scrum Master / equipo propuesto | Al cierre de sprint: carpeta de evidencias fechadas |
@@ -21,7 +21,7 @@ La [retrospectiva de Sprint 4](../03_Implementacion/Sprint_4/02%20Retrospectiva%
 ## Prioridad de aplicación
 
 1. **Alta:** conservar la evidencia de conclusión técnica del Sprint 4 y completar el desglose formal de casos críticos.
-2. **Alta:** reunir datos EVM y conciliación de gastos comprobables.
+2. **Alta:** preservar la trazabilidad de la consolidación EVM de cierre.
 3. **Media:** institucionalizar radiadores extraídos de Jira/GitHub y una retrospectiva registrada.
 4. **Media:** aplicar IMPS en un escenario repetible y conservar la procedencia de indicadores ambientales.
 

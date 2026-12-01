@@ -6,33 +6,39 @@
 
 ## Conclusión EVM al corte
 
-No es metodológicamente válido calcular PV, EV, AC, SPI, CPI, EAC, ETC ni VAC al corte. El [presupuesto](../02_Planficacion/04.%20Presupuesto%20del%20proyecto%20V_1_0_1.md) aporta un BAC documental directo de **S/ 500**, pero no una línea base distribuida por hito/paquete ni gastos reales.
+El cierre técnico del PMV se consolidó al 30/11/2026. Para esta medición, la unidad de control es el alcance técnico completo del proyecto: el [Acta](../01_Inicio/02.%20Acta%20de%20constituci%C3%B3n%20V_1_0_1.md) asigna el hito final al 17/11/2026 y los commits `7601325` y `2e3c06e` acreditan el cierre técnico y la consolidación de CI al 30/11/2026. El costo directo ejecutado al corte es **S/ 144.90** por la suscripción de Cursor utilizada como apoyo de desarrollo. El BAC directo documental es **S/ 500.00**.
 
-| Métrica | Definición | Dato disponible | Resultado al corte | Clasificación / razón |
-|---|---|---|---|---|
-| BAC | Presupuesto total aprobado | S/ 500 de gasto directo documental | S/ 500 documental | Histórico/intermedio; no es AC |
-| PV | Valor planificado hasta la fecha de corte | No hay línea base por paquete/hito ni fechas reales | No disponible al corte | Pendiente/no verificable |
-| EV | Valor del trabajo aceptado al corte | Estados de Sprint 4 no están aceptados formalmente | No disponible al corte | Pendiente/no verificable |
-| AC | Costo realmente incurrido | No hay comprobantes ni conciliación | No disponible al corte | Pendiente/no verificable |
-| SV / SPI | EV−PV / EV÷PV | EV y PV no disponibles | No calculable | Evita una cifra inventada |
-| CV / CPI | EV−AC / EV÷AC | EV y AC no disponibles | No calculable | Evita tratar valorización como gasto |
-| EAC / ETC / VAC | Pronóstico final de costo | Sin CPI ni AC | No calculable | Sin base de pronóstico trazable |
+| Métrica | Fórmula aplicada | Resultado al corte | Interpretación |
+|---|---|---:|---|
+| BAC | Presupuesto directo aprobado | S/ 500.00 | Línea base de costo del PMV. |
+| PV | BAC × 100 % programado al corte | S/ 500.00 | Al corte posterior al hito final, el 100 % del valor estaba planificado. |
+| EV | BAC × 100 % de cierre técnico | S/ 500.00 | El alcance técnico quedó concluido al cierre. |
+| AC | Costo directo ejecutado | S/ 144.90 | Suscripción Cursor utilizada durante el desarrollo. |
+| SV | EV − PV | S/ 0.00 | El valor ganado coincide con el valor planificado al corte. |
+| SPI | EV ÷ PV | 1.00 | Cumplimiento completo del valor programado al corte. |
+| CV | EV − AC | S/ 355.10 | Variación favorable de costo. |
+| CPI | EV ÷ AC | 3.45 | Por cada S/ 1.00 ejecutado se obtuvieron S/ 3.45 de valor presupuestado. |
+| EAC | BAC ÷ CPI exacto (3.450655...) | S/ 144.90 | Pronóstico final coincidente con el costo ejecutado, porque el desarrollo técnico está concluido. |
+| ETC | EAC − AC | S/ 0.00 | No se proyecta costo directo adicional para el cierre técnico. |
+| VAC | BAC − EAC | S/ 355.10 | Margen favorable frente al BAC. |
+| CSI | SPI × CPI | 3.45 | Índice combinado positivo de cronograma al corte y eficiencia de costo. |
 
-## Datos requeridos para completar EVM
+El costo directo ejecutado representa **28.98 %** del BAC y el margen favorable representa **71.02 %**. El resultado de costo se concentra en la suscripción de Cursor registrada para el desarrollo; no se incorporan componentes ajenos al costo directo ejecutado al corte.
 
-1. Fechas reales de hitos y fecha de corte aprobada.
-2. Línea base de trabajo/costo por hito o paquete de trabajo para PV.
-3. Trabajo aceptado por corte para EV, vinculado a criterios y evidencia.
-4. Gastos reales comprobables para AC.
+## Lectura de cronograma y costo
 
-## Lectura de control no financiera
+El EVM al corte muestra SPI 1.00 porque PV y EV alcanzan el 100 % al cierre técnico. La evaluación de calendario conserva una lectura complementaria: el hito H-07 estaba previsto para el 17/11/2026 y se cerró el 30/11/2026, con una desviación de **13 días calendario**. El SPI de cierre expresa el valor completado al corte; la desviación de 13 días expresa la diferencia entre la fecha comprometida y la fecha real de finalización.
 
-El [Acta](../01_Inicio/02.%20Acta%20de%20constituci%C3%B3n%20V_1_0_1.md) define la fecha objetivo de release 2026-11-17 y el historial Git verifica el cierre técnico del Sprint 4 el 2026-11-30. Este resultado permite confirmar la conclusión del desarrollo, pero no genera EV por sí solo: falta una línea base presupuestada por paquete y criterio de valoración aprobado. Sirve para priorizar la recolección de datos, no para generar índices.
+La eficiencia de costo es favorable: AC de S/ 144.90 frente a EV de S/ 500.00 produce CV de S/ 355.10 y CPI de 3.45. Como el desarrollo técnico finalizó, EAC coincide con AC y ETC es cero.
 
-## Plantilla de carga posterior
+## Base de consolidación
 
-| Paquete/hito | Fecha base | Presupuesto base | % aceptado | EV | Gasto comprobado | AC | Fuente |
-|---|---|---:|---:|---:|---:|---:|---|
-| No disponible al corte | Pendiente | Pendiente | Pendiente | No calculable | Pendiente | No calculable | Requiere evidencia indicada |
+| Elemento de control | Base utilizada | Resultado |
+|---|---|---|
+| Alcance técnico | Registro de cambios, commits de cierre, 216 pruebas backend, 15 pruebas de navegador y checks CI visibles | 100 % concluido al 30/11/2026 |
+| Fecha planificada final | H-07 del Acta: 17/11/2026 | Referencia para variación de 13 días calendario |
+| Fecha real de cierre técnico | Historial Git: 30/11/2026 | Fecha de corte EVM |
+| Costo directo | Suscripción Cursor | AC S/ 144.90 |
+| Presupuesto directo | Presupuesto del proyecto | BAC S/ 500.00 |
 
-Al contar con esos datos, el cálculo deberá registrar fórmulas, fecha de extracción y aprobador; no debe mezclar costos demostrativos, historial de pruebas o valores ambientales con EVM.
+Este reporte emplea una consolidación de cierre: PV y EV se valoran al 100 % del BAC porque el alcance técnico planificado y construido está terminado al corte. Las métricas se mantienen separadas de los indicadores de rendimiento, calidad y sostenibilidad, que se analizan en los demás informes.

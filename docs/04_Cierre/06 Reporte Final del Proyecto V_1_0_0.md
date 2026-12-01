@@ -14,7 +14,7 @@ El desarrollo técnico del Sprint 4 concluyó con el cierre del proyecto el **20
 |---|---|---|---|
 | Alcance | PMV con gestión logística, rutas e indicadores | Desarrollo técnico Sprint 4 concluido y evidenciado al 2026-11-30 | Cumplido técnicamente |
 | Cronograma | Etiquetar v1.0.0 hasta 2026-11-17 | Cierre técnico verificable el 2026-11-30 | Cumplido con desviación de 13 días calendario |
-| Costo | BAC directo S/ 500 | Gastos reales no disponibles | No calculable |
+| Costo | BAC/PV/EV S/ 500.00 | AC/EAC Cursor S/ 144.90; CV/VAC S/ 355.10; CPI 3.45 | Favorable |
 | Calidad | ≥90 % de casos críticos y 0 defectos críticos/bloqueantes | 216 backend + 15 navegador aprobadas, checks estáticos aprobados y CI visible en captura | Conclusión técnica verificada; falta el desglose formal de casos críticos |
 | Rendimiento | 50 entregas/5 vehículos en ≤30 s | Reoptimización sintética de 150 pedidos/15 vehículos: 556.661 ms | Supera el umbral temporal en simulación controlada |
 
@@ -39,6 +39,8 @@ La adaptabilidad también produjo una simulación operativa controlada de sosten
 
 Las fuentes de transición son [migraciones](Evaluacion_y_Resultados/SPRINT_4_MIGRACIONES_EJECUTADAS.json), [estado PostgreSQL](Evaluacion_y_Resultados/SPRINT_4_POSTGRES_DESPUES_MIGRACIONES.json), [arranque](Evaluacion_y_Resultados/SPRINT_4_VERIFICACION_ARRANQUE.json), [evidencia Sprint 4](Evaluacion_y_Resultados/SPRINT_4_EVIDENCIAS.json), [captura CI](../03_Implementacion/Sprint_4/evidencia-ci-pruebas-pr4.jpg), [captura RLS](../03_Implementacion/Sprint_4/evidencia-migraciones-supabase.jpg) y [captura de interfaz](../03_Implementacion/Sprint_4/evidencia-frontend-render.jpg).
 
+El cierre económico directo se consolidó con BAC/PV/EV de S/ 500.00 y AC/EAC de S/ 144.90 por Cursor. El resultado es CV/VAC favorable de S/ 355.10, CPI de 3.45 y ETC de S/ 0.00. El [reporte EVM](03%20Reporte%20de%20An%C3%A1lisis%20de%20Valor%20Ganado%20-%20EVM%20V_1_0_0.md) detalla el método y las fórmulas.
+
 Para fortalecer una transición operativa posterior se recomienda conservar: medición del escenario 50/5, monitoreo de disponibilidad y un conjunto de datos ambiental con fuente. Estas actividades amplían el alcance de operación; no condicionan la conclusión técnica del Sprint 4 documentada al corte.
 
 ## Riesgos, satisfacción y sostenibilidad
@@ -53,6 +55,6 @@ Persisten riesgos de integración, consumo/costo de servicios geoespaciales y cr
 
 1. Fechas reales de H-01 a H-06 para completar la evaluación integral del cronograma.
 2. Desglose de casos críticos y registro de defectos para auditar el objetivo formal de calidad.
-3. Línea base por paquete, trabajo aceptado y gastos comprobables para EVM.
+3. Conservación de la base de cierre EVM: BAC, AC Cursor, fecha de corte y fórmulas aplicadas.
 4. Medición homologable del objetivo 50/5, disponibilidad y datos ambientales con fuente para una fase operativa posterior.
 5. Evidencia de satisfacción de usuarios/stakeholders para evaluación de experiencia posterior.

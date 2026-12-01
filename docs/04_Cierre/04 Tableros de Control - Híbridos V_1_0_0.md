@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Alcance/aceptación | Verde | Cierre técnico Sprint 4 en commits `7601325` y `2e3c06e`; 216 backend y 15 navegador aprobadas | Desarrollo concluido al cierre; los porcentajes antiguos quedan como histórico. |
 | Cronograma | Ámbar | Hito objetivo v1.0.0: 2026-11-17; cierre técnico: 2026-11-30 | Entregado técnicamente con desviación de 13 días calendario. |
-| Costo | Ámbar | BAC directo S/ 500; AC no disponible | No se infiere ahorro ni sobrecosto. |
+| Costo | Verde | BAC/PV/EV S/ 500.00; AC/EAC S/ 144.90; CPI/CSI 3.45 | Cierre favorable: CV/VAC S/ 355.10. |
 | Calidad local | Verde con límite | 216 backend y 15 navegador aprobadas | Resultado final local favorable; no prueba operación remota completa. |
 | Seguridad/datos remotos | Ámbar | Migraciones, restricciones y RLS configurada; captura Supabase muestra 8/8 tablas de aplicación con RLS | La validación de concurrencia y disponibilidad sostenida queda fuera del corte. |
 | Ambiental | Ámbar | Una ruta demostrativa | Útil para demostrar cálculo, no desempeño logístico real. |
@@ -36,13 +36,18 @@ Para la siguiente corrida comparable se adopta el **Índice de mejora de planifi
 
 ## Tendencia EVM y burbuja SPI/CPI/CSI
 
-No se muestran líneas EVM ni burbuja SPI/CPI/CSI porque PV, EV y AC no están disponibles. Dibujar una tendencia o una burbuja con el BAC S/ 500 o porcentajes de historias sería una simulación no solicitada y metodológicamente inválida. Ver [reporte EVM](03%20Reporte%20de%20An%C3%A1lisis%20de%20Valor%20Ganado%20-%20EVM%20V_1_0_0.md).
+| Vista EVM al corte | PV | EV | AC | Lectura |
+|---|---:|---:|---:|---|
+| Cierre técnico 30/11/2026 | S/ 500.00 | S/ 500.00 | S/ 144.90 | Valor planificado y ganado completos; ejecución directa favorable. |
 
-| Vista solicitada | Estado al corte | Dato faltante |
-|---|---|---|
-| Tendencia PV/EV/AC | No calculable | Línea base por periodo, aceptación y gastos reales |
-| Burbuja SPI/CPI/CSI | No calculable | SPI/CPI válidos y definición de CSI |
-| Flujo acumulado | No disponible | Histórico fechado por estado de Jira/Kanban |
+| Indicador | Valor | Lectura |
+|---|---:|---|
+| SPI | 1.00 | Valor programado completado al corte. |
+| CPI | 3.45 | Eficiencia favorable de costo. |
+| CSI | 3.45 | Desempeño combinado positivo al cierre. |
+| CV / VAC | S/ 355.10 | Margen favorable frente al BAC. |
+
+La lectura EVM se complementa con el calendario: el cierre técnico ocurrió 13 días después del hito H-07. El SPI 1.00 describe el valor completo al corte y no sustituye esa variación de fechas. Ver [reporte EVM](03%20Reporte%20de%20An%C3%A1lisis%20de%20Valor%20Ganado%20-%20EVM%20V_1_0_0.md).
 
 ## Flujo acumulado y capacidad
 
