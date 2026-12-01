@@ -30,32 +30,24 @@ Criterios propuestos: verde = objetivo técnico alcanzado o indicador financiero
 | Seguridad remota | 🟠 Ámbar | 8/8 tablas con RLS | Configuración acreditada; no prueba disponibilidad sostenida |
 | Ambiental | 🟠 Ámbar | Una ruta demostrativa; meta IMPS ≥5 % | No acredita reducción real de emisiones o distancia |
 
-## 3. Tendencias EVM y variaciones
+## Barras de calidad y rendimiento con datos reales
 
-![Tendencia EVM](ecologistica_graficos/evm.png)
+Las barras representan conteos o medianas de las fuentes, no porcentajes de cumplimiento global.
 
-![Variaciones EVM](ecologistica_graficos/variaciones.png)
+| Medición | Valor | Barra | Alcance |
+|---|---:|---|---|
+| Pruebas backend final | 216 aprobadas | ████████████████████ | Ejecución final; no sumar etapas previas. |
+| Pruebas navegador final | 15 aprobadas | ███████████████ | Chrome Playwright en entorno aislado. |
+| Errores ESLint | 0 | ░ | Dos advertencias preexistentes, no errores. |
+| Lectura PostgreSQL legado (mediana) | 2300.44 ms | ███████████████████████ | Tres iteraciones; sin HTTP ni autenticación. |
+| Lectura PostgreSQL agrupada (mediana) | 1947.04 ms | ███████████████████ | Misma restricción; reducción aproximada 15.4 %. |
+| Reoptimización sintética 150 pedidos/15 vehículos | 556.661 ms | █ | 29.443 s por debajo del umbral de 30 s; fixture SQLite/TestClient. |
 
-## Métrica de mejora operativa 
+Fuentes: [validación final](Evaluacion_y_Resultados/RENDIMIENTO_VALIDACION_FINAL.json), [carga base](Evaluacion_y_Resultados/RENDIMIENTO_CARGA_BASE.json), [carga agrupada](Evaluacion_y_Resultados/RENDIMIENTO_CARGA_AGRUPADA.json) y [evidencias Sprint 4](Evaluacion_y_Resultados/SPRINT_4_EVIDENCIAS.json). El benchmark de 150 pedidos/15 vehículos se presenta como simulación operativa controlada; supera el umbral temporal de referencia sin extrapolarlo a disponibilidad sostenida.
 
-Para la siguiente corrida comparable se adopta el **Índice de mejora de planificación (IMPS)**: `((distancia base − distancia optimizada) / distancia base) × 100`. El resultado se acepta como mejora cuando el mismo conjunto de pedidos y vehículos conserva el 100 % de asignaciones factibles, el tiempo de planificación es ≤30 s y el IMPS es ≥5 %. Esta meta es positiva y moderada; exige conservar la línea base y el escenario para impedir comparaciones artificiales.
+## Métrica de mejora operativa simulada
 
-Al 17/11 el SV era −S/ 50 y el CV S/ 10; al cierre se obtiene SV = 0 y CV = S/ 20. La recuperación del alcance no cambia la fecha efectiva de cierre.
-
-## 4. Flujo acumulado (áreas apiladas)
-
-| Corte | Por hacer | En progreso | Hecho técnico | Total |
-|---|---:|---:|---:|---:|
-| Inicio | 24 | 0 | 0 | 24 |
-| Sprint 1 | 15 | 4 | 5 | 24 |
-| Sprint 2 | 10 | 4 | 10 | 24 |
-| Sprint 3 | 4 | 4 | 16 | 24 |
-| 17/11 | 0 | 5 | 19 | 24 |
-| 30/11 | 0 | 0 | 24 | 24 |
-
-![Flujo acumulado](ecologistica_graficos/flujo.png)
-
-Se adopta un conjunto fijo de 24 ítems de seguimiento; son unidades de trabajo, no necesariamente historias ni paquetes presupuestarios. Los cinco ítems en curso al 17/11 se completan al cierre. El conteo no se utiliza para calcular EV, que responde a valorizaciones ponderadas.
+Para la siguiente corrida comparable se adopta el **Índice de mejora de planificación simulada (IMPS)**: `((distancia base − distancia optimizada) / distancia base) × 100`. El resultado se acepta como mejora cuando el mismo conjunto de pedidos y vehículos conserva el 100 % de asignaciones factibles, el tiempo de planificación es ≤30 s y el IMPS es ≥5 %. Esta meta es positiva y moderada; exige conservar la línea base y el escenario para impedir comparaciones artificiales.
 
 ## 5. Barras de calidad y rendimiento
 

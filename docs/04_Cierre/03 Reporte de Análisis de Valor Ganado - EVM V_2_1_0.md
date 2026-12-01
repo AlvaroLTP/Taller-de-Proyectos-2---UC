@@ -2,7 +2,7 @@
 
 **Proyecto:** Ecologística  
 **Fecha de corte:** 30/11/2026 (America/Lima)  
-**Versión:** 2.0.0 
+**Versión:** 2.1.0 
 
 > Base de lectura: BAC documental de S/ 500 y fechas de cierre verificadas en el repositorio. La distribución por sprint, valorización de entregables y costos son supuestos de trabajo para la exposición; no constituyen gastos conciliados ni aceptación formal. Se adopta una línea base de cuatro paquetes de S/ 125 cada uno.
 

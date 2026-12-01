@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 500" role="img" aria-labelledby="title desc">
+  <title id="title">Tablero de retrospectiva basado en evidencia de cierre</title>
+  <desc id="desc">Tres columnas: prácticas efectivas, oportunidades de mejora y acciones para el siguiente ciclo.</desc>
+  <rect width="920" height="500" fill="#ffffff"/>
+  <text x="60" y="42" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#172554">Tablero de retrospectiva de cierre</text>
+  <text x="60" y="68" font-family="Arial, sans-serif" font-size="14" fill="#475569">Síntesis basada en cambios, pruebas y métricas; no atribuye opiniones individuales</text>
+  <g font-family="Arial, sans-serif"><rect x="55" y="100" width="250" height="330" fill="#dcfce7"/><rect x="335" y="100" width="250" height="330" fill="#fef3c7"/><rect x="615" y="100" width="250" height="330" fill="#dbeafe"/>
+    <text x="80" y="135" font-size="18" font-weight="700" fill="#166534">Funcionó bien</text><text x="360" y="135" font-size="18" font-weight="700" fill="#92400e">Mejorar</text><text x="640" y="135" font-size="18" font-weight="700" fill="#1d4ed8">Acciones</text>
+    <text x="80" y="175" font-size="15" fill="#14532d">• 216 pruebas backend</text><text x="80" y="205" font-size="15" fill="#14532d">• 15 pruebas navegador</text><text x="80" y="235" font-size="15" fill="#14532d">• 24/24 ítems cerrados</text><text x="80" y="265" font-size="15" fill="#14532d">• CI y migraciones</text>
+    <text x="360" y="175" font-size="15" fill="#78350f">• WIP de 5 ítems al hito</text><text x="360" y="205" font-size="15" fill="#78350f">• 13 días de desviación</text><text x="360" y="235" font-size="15" fill="#78350f">• Sin pulso de ánimo</text><text x="360" y="265" font-size="15" fill="#78350f">• Métricas operativas futuras</text>
+    <text x="640" y="175" font-size="15" fill="#1e3a8a">• Revisar WIP semanal</text><text x="640" y="205" font-size="15" fill="#1e3a8a">• Medir SPI y días</text><text x="640" y="235" font-size="15" fill="#1e3a8a">• Registrar pulso anónimo</text><text x="640" y="265" font-size="15" fill="#1e3a8a">• Aplicar IMPS ≥5 %</text>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 500" role="img" aria-labelledby="title desc">
+  <title id="title">Burndown de 24 ítems de seguimiento</title>
+  <desc id="desc">Trabajo restante real frente a línea ideal desde el inicio hasta el cierre del 30 de noviembre de 2026.</desc>
+  <rect width="920" height="500" fill="#ffffff"/>
+  <text x="60" y="42" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#172554">Burndown Chart — trabajo restante</text>
+  <text x="60" y="68" font-family="Arial, sans-serif" font-size="14" fill="#475569">Conjunto de 24 ítems; cierre técnico al 30/11/2026</text>
+  <g stroke="#cbd5e1" stroke-width="1">
+    <line x1="90" y1="100" x2="860" y2="100"/><line x1="90" y1="170" x2="860" y2="170"/><line x1="90" y1="240" x2="860" y2="240"/><line x1="90" y1="310" x2="860" y2="310"/><line x1="90" y1="380" x2="860" y2="380"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="13" fill="#334155">
+    <text x="62" y="105">24</text><text x="62" y="175">18</text><text x="62" y="245">12</text><text x="68" y="315">6</text><text x="72" y="385">0</text>
+    <text x="78" y="415">Inicio</text><text x="210" y="415">Sprint 1</text><text x="350" y="415">Sprint 2</text><text x="490" y="415">Sprint 3</text><text x="620" y="415">17/11</text><text x="770" y="415">30/11</text>
+  </g>
+  <line x1="90" y1="380" x2="860" y2="380" stroke="#334155" stroke-width="2"/>
+  <line x1="90" y1="100" x2="90" y2="380" stroke="#334155" stroke-width="2"/>
+  <polyline points="90,100 240,156 390,212 540,268 690,324 840,380" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="8 6"/>
+  <polyline points="90,100 240,158 390,217 540,287 690,322 840,380" fill="none" stroke="#2563eb" stroke-width="5"/>
+  <g fill="#2563eb"><circle cx="90" cy="100" r="6"/><circle cx="240" cy="158" r="6"/><circle cx="390" cy="217" r="6"/><circle cx="540" cy="287" r="6"/><circle cx="690" cy="322" r="6"/><circle cx="840" cy="380" r="6"/></g>
+  <g font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#1d4ed8"><text x="82" y="88">24</text><text x="232" y="146">19</text><text x="382" y="205">14</text><text x="532" y="275">8</text><text x="682" y="310">5</text><text x="832" y="368">0</text></g>
+  <g font-family="Arial, sans-serif" font-size="14"><line x1="590" y1="455" x2="625" y2="455" stroke="#2563eb" stroke-width="5"/><text x="635" y="460" fill="#334155">Real</text><line x1="720" y1="455" x2="755" y2="455" stroke="#64748b" stroke-width="3" stroke-dasharray="8 6"/><text x="765" y="460" fill="#334155">Ideal</text></g>
+</svg>

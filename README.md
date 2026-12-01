@@ -245,8 +245,8 @@ La documentación de cierre tiene corte al **30 de noviembre de 2026**. El desar
 |---|---|
 | Reporte de Estado | [Documento](docs/04_Cierre/01%20Reporte%20de%20Estado%20V_1_0_0.md) |
 | Reporte de Variación | [Documento](docs/04_Cierre/02%20Reporte%20de%20Variaci%C3%B3n%20V_1_0_0.md) |
-| Reporte de Análisis de Valor Ganado — EVM | [Documento](docs/04_Cierre/03%20Reporte%20de%20An%C3%A1lisis%20de%20Valor%20Ganado%20-%20EVM%20V_1_0_0.md) |
-| Tableros de Control — Híbridos | [Documento](docs/04_Cierre/04%20Tableros%20de%20Control%20-%20H%C3%ADbridos%20V_1_0_0.md) |
+| Reporte de Análisis de Valor Ganado — EVM | [Documento](docs/04_Cierre/03%20Reporte%20de%20An%C3%A1lisis%20de%20Valor%20Ganado%20-%20EVM%20V_2_1_0.md) |
+| Tableros de Control — Híbridos | [Documento](docs/04_Cierre/04%20Tableros%20de%20Control%20-%20H%C3%ADbridos%20V_2_1_0.md) |
 | Radiadores de Información | [Documento](docs/04_Cierre/05%20Radiadores%20de%20Informaci%C3%B3n%20V_1_0_0.md) |
 | Reporte Final del Proyecto | [Documento](docs/04_Cierre/06%20Reporte%20Final%20del%20Proyecto%20V_1_0_0.md) |
 | Reporte Final de Lecciones Aprendidas | [Documento](docs/04_Cierre/07%20Reporte%20Final%20de%20Lecciones%20Aprendidas%20V_1_0_0.md) |
