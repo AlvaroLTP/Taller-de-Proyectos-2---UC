@@ -1,4 +1,6 @@
 fastapi==0.162.0
+# Security floor for FastAPI's telemetry dependency (GHSA-mf5v-w3w3-f6cg).
+opentelemetry-api==1.45.2
 uvicorn[standard]==0.34.0
 pydantic==2.13.4
 pydantic-settings==2.16.1

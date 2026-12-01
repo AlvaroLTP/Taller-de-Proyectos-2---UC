@@ -44,6 +44,12 @@ export interface Driver {
   shiftStart: string;
   shiftEnd: string;
   avatarInitials: string;
+  accountUserId?: string;
+}
+
+export interface DriverCredentials {
+  email: string;
+  password: string;
 }
 
 export interface Address {
@@ -117,7 +123,8 @@ export type RouteStatus =
   | 'preparing'
   | 'in_route'
   | 'finished'
-  | 'with_incidents';
+  | 'with_incidents'
+  | 'cancelled';
 
 export interface RouteStop {
   orderId: string;
@@ -129,6 +136,13 @@ export interface RouteStop {
   lng: number;
   timeWindow: string;
   status: OrderStatus;
+}
+
+export interface Depot {
+  name: string;
+  lat: number;
+  lng: number;
+  returnToStart: boolean;
 }
 
 export interface Route {
@@ -146,9 +160,15 @@ export interface Route {
   status: RouteStatus;
   completedDeliveries: number;
   totalDeliveries: number;
+  version: number;
+  requiresReoptimization: boolean;
+  metricsInvalidated: boolean;
+  distanceMethod?: string | null;
+  depot?: Depot | null;
 }
 
 export interface OperationalParameters {
+  depot?: Depot | null;
   maxVehicleCapacityKg: number;
   maxWeightKg: number;
   maxVolumeM3: number;
@@ -187,13 +207,13 @@ export interface Notification {
 }
 
 export interface SustainabilityMetrics {
-  totalEmissionsKgCO2: number;
-  totalDistanceKm: number;
-  estimatedConsumptionL: number;
+  totalEmissionsKgCO2: number | null;
+  totalDistanceKm: number | null;
+  estimatedConsumptionL: number | null;
   deliveriesCompleted: number;
-  emissionsByRoute: { routeCode: string; emissions: number }[];
-  emissionsByVehicle: { vehicleCode: string; emissions: number }[];
-  efficiencyIndex: number;
+  emissionsByRoute: { routeCode: string; emissions: number | null }[];
+  emissionsByVehicle: { vehicleCode: string; emissions: number | null }[];
+  efficiencyIndex: number | null;
 }
 
 export interface CostAnalysis {
@@ -255,4 +275,8 @@ export interface ReoptimizationResult {
   stopsReordered: number;
   reason: string;
   timestamp: string;
+  version: number;
+  generationTimeMs: number;
+  addedOrderIds: string[];
+  removedOrderIds: string[];
 }

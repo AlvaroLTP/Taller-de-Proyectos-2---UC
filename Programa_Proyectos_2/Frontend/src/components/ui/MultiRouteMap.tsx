@@ -61,9 +61,6 @@ export function MultiRouteMap({ routes }: MultiRouteMapProps) {
     return { x, y };
   };
 
-  const depot = { lat: (minLat + maxLat) / 2, lng: minLng - padLng * 0.3 };
-  const depotPos = project(depot.lat, depot.lng);
-
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200">
       <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
@@ -72,7 +69,7 @@ export function MultiRouteMap({ routes }: MultiRouteMapProps) {
         </p>
       </div>
       <div className="relative bg-gradient-to-br from-slate-50 to-slate-100">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ minHeight: '380px' }} role="img" aria-label="Mapa de rutas operativas">
+        <svg role="img" aria-label="Esquema geográfico de paradas, sin carreteras ni depósito" viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ minHeight: '380px' }}>
           {/* Grid lines */}
           {[0.25, 0.5, 0.75].map((f) => (
             <g key={f}>
@@ -86,7 +83,7 @@ export function MultiRouteMap({ routes }: MultiRouteMapProps) {
             const color = routeColors[idx % routeColors.length];
             const stops = r.stops;
             if (stops.length === 0) return null;
-            const pts = [depotPos, ...stops.map((s) => project(s.lat, s.lng)), depotPos];
+            const pts = stops.map((s) => project(s.lat, s.lng));
             const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
             return (
               <path
@@ -100,18 +97,6 @@ export function MultiRouteMap({ routes }: MultiRouteMapProps) {
               />
             );
           })}
-
-          {/* Depot */}
-          <g>
-            <circle cx={depotPos.x} cy={depotPos.y} r={12} fill="#1e293b" />
-            <circle cx={depotPos.x} cy={depotPos.y} r={6} fill="#475569" />
-            <text x={depotPos.x} y={depotPos.y + 1} textAnchor="middle" fontSize={9} fill="white" fontWeight="bold">
-              D
-            </text>
-            <text x={depotPos.x} y={depotPos.y - 18} textAnchor="middle" fontSize={10} fill="#1e293b" fontWeight="600">
-              Depósito
-            </text>
-          </g>
 
           {/* Stops */}
           {allStops.map((s, i) => {

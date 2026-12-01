@@ -66,8 +66,18 @@ async def get_db():
             raise HTTPException(
                 409, "La operación incumple una restricción de datos"
             ) from None
-        except (SQLAlchemyError, OSError, TimeoutError):
+        except (SQLAlchemyError, OSError, TimeoutError) as exc:
             await session.rollback()
+            original = getattr(exc, "orig", exc)
+            sqlstate = getattr(original, "sqlstate", None) or getattr(
+                original, "pgcode", None
+            )
+            if sqlstate in ("42703", "42P01"):
+                raise HTTPException(
+                    503,
+                    "PostgreSQL responde, pero el esquema no está actualizado al Sprint 4. "
+                    "Faltan migraciones de tablas o columnas; solicite al administrador aplicarlas.",
+                ) from None
             raise HTTPException(
                 503,
                 "No se pudo conectar con PostgreSQL. Revise DATABASE_URL y la disponibilidad de la base de datos",

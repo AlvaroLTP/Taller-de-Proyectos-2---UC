@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import Field, field_validator
 
 from app.schemas.base import InputModel
+from app.schemas.order import OrderUpdate
 
 
 class RouteValidationRequest(InputModel):
@@ -51,6 +52,19 @@ class RouteStatusUpdate(InputModel):
 
 class RouteReoptimizeRequest(InputModel):
     reason: str = Field(min_length=1, max_length=500)
+    add_order_ids: list[UUID] = Field(default_factory=list, max_length=150)
+    cancel_order_ids: list[UUID] = Field(default_factory=list, max_length=150)
+    order_updates: dict[UUID, OrderUpdate] = Field(default_factory=dict, max_length=150)
+    driver_id: UUID | None = None
+    vehicle_id: UUID | None = None
+    expected_version: int | None = Field(default=None, ge=1)
+
+    @field_validator("add_order_ids", "cancel_order_ids")
+    @classmethod
+    def unique_orders(cls, value):
+        if len(value) != len(set(value)):
+            raise ValueError("No se permiten pedidos duplicados")
+        return value
 
 
 class RouteResponse(InputModel):
@@ -68,3 +82,6 @@ class RouteResponse(InputModel):
     completed_deliveries: int
     total_deliveries: int
     stops: list[dict] = Field(default_factory=list)
+    version: int = 1
+    requires_reoptimization: bool = False
+    environmental_basis: dict | None = None

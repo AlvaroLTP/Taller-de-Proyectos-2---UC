@@ -1,18 +1,18 @@
 import { useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { PageHeader } from '@/components/ui';
-import { Card, CardHeader, StatCard, BarChart, DonutChart } from '@/components/ui';
+import { Card, CardHeader, StatCard, DonutChart } from '@/components/ui';
 import { MultiRouteMap } from '@/components/ui/MultiRouteMap';
 import { Badge } from '@/components/ui/Badge';
 import { routeStatusConfig, formatMinutes } from '@/utils/formatters';
 import {
-  Map as MapIcon, Activity, TrendingDown, Leaf, Clock, Truck, Package,
-  Gauge, Route as RouteIcon, AlertTriangle, Fuel, Timer, TrendingUp,
+  Map as MapIcon, Activity, Truck, Package,
+  Gauge, Route as RouteIcon, AlertTriangle, Timer,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export function MonitoringPage() {
-  const { routes, drivers, vehicles, orders, sustainability } = useApp();
+  const { routes, drivers, vehicles, orders } = useApp();
   const navigate = useNavigate();
 
   // US-017: rutas activas para el mapa
@@ -60,26 +60,6 @@ export function MonitoringPage() {
       : 0;
   const activeDrivers = new Set(inRouteNow.map((r) => r.driverId)).size;
 
-  // US-020: ahorros de las rutas (comparación optimizado vs no optimizado)
-  const totalDistanceOptimized = routes.reduce((s, r) => s + r.totalDistanceKm, 0);
-  // Estimación: sin optimización, la distancia sería ~30% mayor (visitas desordenadas)
-  const estimatedUnoptimizedDistance = totalDistanceOptimized * 1.3;
-  const distanceSaved = +(estimatedUnoptimizedDistance - totalDistanceOptimized).toFixed(1);
-  const distanceSavedPct = estimatedUnoptimizedDistance > 0
-    ? Math.round((distanceSaved / estimatedUnoptimizedDistance) * 100)
-    : 0;
-
-  const totalTimeOptimized = routes.reduce((s, r) => s + r.estimatedTimeMin, 0);
-  const estimatedUnoptimizedTime = totalTimeOptimized * 1.25;
-  const timeSavedMin = Math.round(estimatedUnoptimizedTime - totalTimeOptimized);
-
-  const totalEmissionsOptimized = routes.reduce((s, r) => s + r.emissionsKgCO2, 0);
-  const emissionsSaved = +(totalEmissionsOptimized * 0.3).toFixed(1);
-
-  const totalFuelOptimized = sustainability?.estimatedConsumptionL || 0;
-  const fuelSaved = +(totalFuelOptimized * 0.3).toFixed(1);
-  const fuelCostSaved = +(fuelSaved * 5.5).toFixed(2); // S/ por litro de diésel
-
   const operationalIndicators = [
     { label: 'Rutas activas', value: routes.filter((r) => r.status === 'in_route' || r.status === 'preparing').length, icon: <RouteIcon size={22} />, color: 'blue' as const },
     { label: 'Pedidos entregados', value: `${onTimeRate}%`, icon: <Gauge size={22} />, color: 'emerald' as const },
@@ -89,20 +69,13 @@ export function MonitoringPage() {
     { label: 'Entregas en ruta', value: inRouteOrders, icon: <Activity size={22} />, color: 'indigo' as const },
   ];
 
-  const savingsData = [
-    { label: 'Distancia ahorrada', value: distanceSaved, unit: ' km', icon: <TrendingDown size={20} />, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-    { label: 'Tiempo ahorrado', value: timeSavedMin, unit: ' min', icon: <Clock size={20} />, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { label: 'CO₂ evitado', value: emissionsSaved, unit: ' kg', icon: <Leaf size={20} />, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-    { label: 'Combustible ahorrado', value: fuelSaved, unit: ' L', icon: <Fuel size={20} />, color: 'text-amber-600', bg: 'bg-amber-50' },
-    { label: 'Costo combustible ahorrado', value: fuelCostSaved, unit: ' S/', icon: <TrendingUp size={20} />, color: 'text-emerald-700', bg: 'bg-emerald-50' },
-  ];
-
   const statusDistribution = [
     { label: 'Pendientes', value: routes.filter((r) => r.status === 'pending').length, color: '#f59e0b' },
     { label: 'Preparando', value: routes.filter((r) => r.status === 'preparing').length, color: '#0ea5e9' },
     { label: 'En ruta', value: routes.filter((r) => r.status === 'in_route').length, color: '#3b82f6' },
     { label: 'Finalizadas', value: routes.filter((r) => r.status === 'finished').length, color: '#10b981' },
     { label: 'Con incidencias', value: routes.filter((r) => r.status === 'with_incidents').length, color: '#ef4444' },
+    { label: 'Canceladas', value: routes.filter((r) => r.status === 'cancelled').length, color: '#94a3b8' },
   ];
 
   return (
@@ -245,71 +218,10 @@ export function MonitoringPage() {
         </Card>
       </div>
 
-      {/* US-020: Ahorros de las rutas */}
-      <div>
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">Ahorros de las rutas optimizadas (US-020)</h2>
-        <div className="mb-4 rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-blue-50 p-4">
-          <p className="text-sm text-slate-600">
-            <strong className="text-emerald-700">Estimación de ahorros.</strong> Los valores comparan la distancia
-            y tiempo de las rutas optimizadas almacenadas en Supabase frente a una referencia teórica de
-            recorrido sin optimización (visitas en orden aleatorio, ~30% más de distancia según literatura
-            de ruteo VRP). No representan una medición real de tráfico ni un seguimiento GPS en vivo.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {savingsData.map((s) => (
-            <div key={s.label} className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-lg ${s.bg} ${s.color}`}>
-                {s.icon}
-              </div>
-              <p className="text-xs text-slate-400">{s.label}</p>
-              <p className={`mt-1 text-xl font-bold ${s.color}`}>
-                {s.value}{s.unit}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader title="Comparativa de distancia" subtitle="Optimizado vs. no optimizado" />
-            <div className="p-5">
-              <BarChart
-                data={[
-                  { label: 'Optimizado', value: +totalDistanceOptimized.toFixed(1), color: 'bg-emerald-500' },
-                  { label: 'No optimizado (est.)', value: +estimatedUnoptimizedDistance.toFixed(1), color: 'bg-slate-400' },
-                ]}
-                unit=" km"
-              />
-              <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3">
-                <TrendingDown size={18} className="text-emerald-600" />
-                <span className="text-sm text-emerald-700">
-                  Ahorro de {distanceSaved} km ({distanceSavedPct}% menos distancia)
-                </span>
-              </div>
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Comparativa de tiempo" subtitle="Optimizado vs. no optimizado" />
-            <div className="p-5">
-              <BarChart
-                data={[
-                  { label: 'Optimizado', value: totalTimeOptimized, color: 'bg-blue-500' },
-                  { label: 'No optimizado (est.)', value: Math.round(estimatedUnoptimizedTime), color: 'bg-slate-400' },
-                ]}
-                unit=" min"
-              />
-              <div className="mt-4 flex items-center gap-2 rounded-lg bg-blue-50 p-3">
-                <Clock size={18} className="text-blue-600" />
-                <span className="text-sm text-blue-700">
-                  Ahorro de {formatMinutes(timeSavedMin)} en tiempos de entrega
-                </span>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
+      <Card>
+        <CardHeader title="Ahorros de las rutas" subtitle="Requieren una planificación anterior comparable" />
+        <p className="p-5 text-sm text-slate-600">Consulte el historial de cada ruta para comparar versiones registradas. Sin una línea base comparable no se calculan ahorros de distancia, tiempo, combustible ni emisiones.</p>
+      </Card>
 
       {/* Alertas operativas */}
       {incidents > 0 && (

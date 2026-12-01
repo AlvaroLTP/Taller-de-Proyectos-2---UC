@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/ui';
 import { Card } from '@/components/ui/Charts';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { routeStatusConfig, formatMinutes } from '@/utils/formatters';
+import { routeStatusConfig, formatMinutes, hasUncalculatedTravel } from '@/utils/formatters';
 import { Route as RouteIcon, Map, ArrowRight, Truck, Users, Clock, Leaf } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -31,6 +31,8 @@ export function RoutesPage() {
             const driver = drivers.find((d) => d.id === r.driverId);
             const vehicle = vehicles.find((v) => v.id === r.vehicleId);
             const pct = r.totalDeliveries > 0 ? (r.completedDeliveries / r.totalDeliveries) * 100 : 0;
+            const metricsNeedReview = r.metricsInvalidated || r.requiresReoptimization || r.status === 'cancelled';
+            const travelNotCalculated = hasUncalculatedTravel(r);
             return (
               <Card key={r.id} className="overflow-hidden transition-shadow hover:shadow-md">
                 <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
@@ -56,8 +58,8 @@ export function RoutesPage() {
                   </div>
                   <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 p-3 text-center">
                     <div><p className="text-xs text-slate-400">Entregas</p><p className="text-sm font-semibold text-slate-900">{r.totalDeliveries}</p></div>
-                    <div><p className="text-xs text-slate-400">Distancia</p><p className="text-sm font-semibold text-slate-900">{r.totalDistanceKm} km</p></div>
-                    <div><p className="text-xs text-slate-400">Tiempo</p><p className="text-sm font-semibold text-slate-900">{formatMinutes(r.estimatedTimeMin)}</p></div>
+                    <div><p className="text-xs text-slate-400">Distancia</p><p className="text-sm font-semibold text-slate-900">{travelNotCalculated ? 'Falta origen' : metricsNeedReview ? 'Revisión' : `${r.totalDistanceKm} km`}</p></div>
+                    <div><p className="text-xs text-slate-400">{travelNotCalculated ? 'Atención' : 'Tiempo'}</p><p className="text-sm font-semibold text-slate-900">{metricsNeedReview ? 'Revisión' : formatMinutes(r.estimatedTimeMin)}</p></div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs text-slate-500">
                     <span className="flex items-center gap-1"><Clock size={12} /> Salida: {r.departureTime}</span>
@@ -65,7 +67,7 @@ export function RoutesPage() {
                   </div>
                   <div className="flex items-center gap-2 text-xs">
                     <Leaf size={14} className="text-emerald-500" />
-                    <span className="text-slate-600">Emisiones: {r.emissionsKgCO2} kg CO₂</span>
+                    <span className="text-slate-600">Emisiones: {travelNotCalculated ? 'Trayecto sin calcular' : metricsNeedReview ? 'Requieren revisión' : `${r.emissionsKgCO2} kg CO₂`}</span>
                   </div>
                   <div>
                     <div className="mb-1 flex justify-between text-xs text-slate-500">

@@ -12,10 +12,19 @@ export function ParametersPage() {
   const { parameters, updateParameters } = useApp();
   const { toast, showToast } = useToast();
   const [form, setForm] = useState(parameters);
+  const [originEnabled, setOriginEnabled] = useState(!!parameters.depot);
+  const [originName, setOriginName] = useState(parameters.depot?.name ?? '');
+  const [originLat, setOriginLat] = useState(parameters.depot?.lat.toString() ?? '');
+  const [originLng, setOriginLng] = useState(parameters.depot?.lng.toString() ?? '');
+  const [returnToStart, setReturnToStart] = useState(parameters.depot?.returnToStart ?? false);
 
   const handleSubmit = async () => {
     try {
-      await updateParameters(form);
+      if (originEnabled && (!originName.trim() || !originLat.trim() || !originLng.trim() || !Number.isFinite(Number(originLat)) || !Number.isFinite(Number(originLng)) || Math.abs(Number(originLat)) > 90 || Math.abs(Number(originLng)) > 180)) {
+        showToast('Ingrese el nombre y las coordenadas válidas del punto de inicio', 'error');
+        return;
+      }
+      await updateParameters({ ...form, depot: originEnabled ? { name: originName.trim(), lat: Number(originLat), lng: Number(originLng), returnToStart } : null });
       showToast('Parámetros actualizados correctamente');
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'No se pudo completar la operación', 'error');
@@ -31,6 +40,21 @@ export function ParametersPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="lg:col-span-2">
+          <CardHeader title="Punto de inicio del recorrido" subtitle="Ubicación real del almacén o lugar de salida" />
+          <div className="space-y-4 p-5">
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={originEnabled} onChange={e => setOriginEnabled(e.target.checked)} />Usar punto de inicio</label>
+            {originEnabled && <>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Input label="Nombre del punto de inicio" value={originName} onChange={e => setOriginName(e.target.value)} />
+                <Input label="Latitud del origen" type="number" step="any" min={-90} max={90} value={originLat} onChange={e => setOriginLat(e.target.value)} />
+                <Input label="Longitud del origen" type="number" step="any" min={-180} max={180} value={originLng} onChange={e => setOriginLng(e.target.value)} />
+              </div>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={returnToStart} onChange={e => setReturnToStart(e.target.checked)} />Incluir regreso al punto de inicio</label>
+            </>}
+            <p className="text-sm text-slate-500">Se calculará origen → entregas y, si se activa, regreso. La distancia es una estimación geográfica; no sigue calles ni GPS. Los cambios se aplican al generar o reoptimizar rutas.</p>
+          </div>
+        </Card>
         <Card>
           <CardHeader title="Capacidad y carga" subtitle="Límites de capacidad de vehículos" />
           <div className="grid grid-cols-2 gap-4 p-5">

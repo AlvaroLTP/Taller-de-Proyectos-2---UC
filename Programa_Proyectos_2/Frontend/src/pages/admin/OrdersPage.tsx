@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/store/AppContext';
 import type { Order, OrderStatus, DeliveryPreferences } from '@/types';
-import { PageHeader, SearchBar, FilterSelect, useToast, Toast, ConfirmDialog } from '@/components/ui';
+import { PageHeader, SearchBar, FilterSelect, useToast, Toast } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
@@ -16,6 +17,11 @@ const transitions: Record<OrderStatus, OrderStatus[]> = {
   pending: ['cancelled'], planned: ['in_route', 'cancelled'],
   in_route: ['delivered', 'not_delivered'], delivered: [], not_delivered: [], cancelled: [],
 };
+
+function administrativeActionNote(order: Order): string | null {
+  if (order.status === 'pending' && !order.routeId) return null;
+  return `El pedido está ${orderStatusConfig[order.status].label.toLowerCase()}. Puede editarlo o eliminarlo mediante una operación administrativa con motivo. La edición lo retirará de su ruta y lo devolverá a Pendiente; el historial conservará los datos anteriores.`;
+}
 
 const emptyPrefs: DeliveryPreferences = {
   preferredTime: '09:00', timeWindowStart: '09:00', timeWindowEnd: '12:00',
@@ -35,6 +41,7 @@ const emptyForm: Omit<Order, 'id'> = {
 };
 
 export function OrdersPage() {
+  const navigate = useNavigate();
   const { orders, clients, routes, addOrder, updateOrder, updateOrderStatus, deleteOrder } = useApp();
   const { toast, showToast } = useToast();
   const [search, setSearch] = useState('');
@@ -49,6 +56,10 @@ export function OrdersPage() {
   const [statusChangeTarget, setStatusChangeTarget] = useState<Order | null>(null);
   const [newStatus, setNewStatus] = useState<OrderStatus>('cancelled');
   const [incidentReason, setIncidentReason] = useState('');
+  const [administrativeReason, setAdministrativeReason] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => {
     return orders.filter((o) => {
@@ -75,6 +86,7 @@ export function OrdersPage() {
   };
 
   const openEdit = (o: Order) => {
+    setAdministrativeReason('');
     setForm({ ...o, address: { ...o.address }, preferences: { ...o.preferences } });
     setEditOrder(o);
     setErrors({});
@@ -96,15 +108,19 @@ export function OrdersPage() {
 
   const handleSubmit = async () => {
     if (!validate()) return;
+    if (editOrder && administrativeActionNote(editOrder) && !administrativeReason.trim()) {
+      showToast('Indique el motivo de la edición administrativa', 'error'); return;
+    }
     const client = clients.find((c) => c.id === form.clientId);
     const data = {
       ...form,
       phone: client?.phone || form.phone,
       address: client?.address || form.address,
     };
+    setSaving(true);
     try {
       if (editOrder) {
-        await updateOrder(editOrder.id, data);
+        await updateOrder(editOrder.id, data, administrativeActionNote(editOrder) ? administrativeReason.trim() : undefined);
         showToast('Pedido actualizado correctamente');
       } else {
         await addOrder(data);
@@ -113,18 +129,20 @@ export function OrdersPage() {
       setModalOpen(false);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Error al guardar el pedido', 'error');
-    }
+    } finally { setSaving(false); }
   };
 
   const handleDelete = async () => {
     try {
       if (!deleteTarget) return;
-      await deleteOrder(deleteTarget.id);
+      if (administrativeActionNote(deleteTarget) && !deleteReason.trim()) { showToast('Indique el motivo de la eliminación administrativa', 'error'); return; }
+      setDeleting(true);
+      await deleteOrder(deleteTarget.id, administrativeActionNote(deleteTarget) ? deleteReason.trim() : undefined);
       showToast('Pedido eliminado');
       setDeleteTarget(null);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'No se pudo completar la operación', 'error');
-    }
+    } finally { setDeleting(false); }
   };
 
   const handleStatusChange = async () => {
@@ -189,13 +207,13 @@ export function OrdersPage() {
                 <button onClick={(e) => { e.stopPropagation(); setViewOrder(o); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Ver">
                   <Eye size={16} />
                 </button>
-                <button onClick={(e) => { e.stopPropagation(); openEdit(o); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600" title="Editar" disabled={o.status !== 'pending'}>
+                <button onClick={(e) => { e.stopPropagation(); openEdit(o); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600" title="Editar">
                   <Edit size={16} />
                 </button>
                 <button onClick={(e) => { e.stopPropagation(); setNewStatus(transitions[o.status][0]); setIncidentReason(''); setStatusChangeTarget(o); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600" title="Cambiar estado" disabled={transitions[o.status].length === 0}>
                   <AlertCircle size={16} />
                 </button>
-                <button onClick={(e) => { e.stopPropagation(); setDeleteTarget(o); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600" title="Eliminar" disabled={o.status !== 'pending' || !!o.routeId}>
+                <button onClick={(e) => { e.stopPropagation(); setDeleteReason(''); setDeleteTarget(o); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600" title="Eliminar">
                   <Trash2 size={16} />
                 </button>
               </div>
@@ -260,8 +278,10 @@ export function OrdersPage() {
                 {viewOrder.incidentNotes && <p className="mt-1 text-sm text-red-600">{viewOrder.incidentNotes}</p>}
               </div>
             )}
+            {administrativeActionNote(viewOrder) && <p role="note" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{administrativeActionNote(viewOrder)}</p>}
             <div className="flex justify-end gap-3">
               <Button variant="outline" onClick={() => setViewOrder(null)}>Cerrar</Button>
+              {viewOrder.routeId && <Button variant="outline" onClick={() => { setViewOrder(null); navigate(`/routes/${viewOrder.routeId}`); }}>Ver ruta asignada</Button>}
               <Button icon={<Edit size={16} />} onClick={() => openEdit(viewOrder)}>Editar</Button>
             </div>
           </div>
@@ -271,6 +291,10 @@ export function OrdersPage() {
       {/* Create/Edit Modal */}
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editOrder ? 'Editar pedido' : 'Nuevo pedido'} size="xl">
         <div className="space-y-5">
+          {editOrder && administrativeActionNote(editOrder) && <div className="space-y-3 rounded-lg bg-amber-50 p-4">
+            <p className="text-sm text-amber-900">{administrativeActionNote(editOrder)}</p>
+            <Input label="Motivo de la edición administrativa" maxLength={500} value={administrativeReason} onChange={e => setAdministrativeReason(e.target.value)} />
+          </div>}
           <div className="grid grid-cols-2 gap-4">
             <Input label="Código *" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} error={errors.code} />
             <Select label="Cliente *" value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })} error={errors.clientId}>
@@ -291,9 +315,10 @@ export function OrdersPage() {
             <Select label="Tipo de producto" value={form.productType} onChange={(e) => setForm({ ...form, productType: e.target.value })}>
               {productTypes.map((p) => <option key={p} value={p}>{p}</option>)}
             </Select>
-            <Select label="Estado" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as OrderStatus })}>
-              {(statusChangeTarget ? transitions[statusChangeTarget.status] : []).map(v => <option key={v} value={v}>{orderStatusConfig[v].label}</option>)}
-            </Select>
+            <div>
+              <Input label="Estado" value={orderStatusConfig[form.status].label} readOnly className="bg-slate-50" />
+              {!editOrder && <p className="mt-1 text-xs text-slate-500">Los pedidos nuevos se registran como pendientes.</p>}
+            </div>
           </div>
           <Textarea label="Observaciones" rows={2} value={form.observations} onChange={(e) => setForm({ ...form, observations: e.target.value })} />
 
@@ -325,7 +350,7 @@ export function OrdersPage() {
 
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
             <Button variant="outline" onClick={() => setModalOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSubmit}>{editOrder ? 'Guardar cambios' : 'Registrar pedido'}</Button>
+            <Button onClick={handleSubmit} disabled={saving}>{saving ? 'Guardando...' : editOrder ? 'Guardar cambios' : 'Registrar pedido'}</Button>
           </div>
         </div>
       </Modal>
@@ -345,13 +370,19 @@ export function OrdersPage() {
         </div>
       </Modal>
 
-      <ConfirmDialog
-        isOpen={!!deleteTarget}
-        title="Eliminar pedido"
-        message={`¿Está seguro de eliminar el pedido ${deleteTarget?.code}?`}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
+      <Modal isOpen={!!deleteTarget} onClose={() => { if (!deleting) setDeleteTarget(null); }} title="Eliminar pedido" size="md">
+        <div className="space-y-4">
+          <p>¿Está seguro de eliminar el pedido <strong>{deleteTarget?.code}</strong>?</p>
+          {deleteTarget && administrativeActionNote(deleteTarget) && <>
+            <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">Se retirará de su ruta. Si la ruta queda vacía, se cancelará automáticamente. El historial conservará los datos anteriores.</p>
+            <Input label="Motivo de la eliminación administrativa" maxLength={500} value={deleteReason} onChange={e => setDeleteReason(e.target.value)} />
+          </>}
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancelar</Button>
+            <Button variant="danger" onClick={handleDelete} disabled={deleting}>{deleting ? 'Eliminando...' : 'Confirmar'}</Button>
+          </div>
+        </div>
+      </Modal>
       <Toast {...toast} />
     </div>
   );

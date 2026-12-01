@@ -1,7 +1,7 @@
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, Integer, Numeric, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import JSON, CheckConstraint, Column, Integer, Numeric, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.models.base import Base
 
@@ -15,6 +15,7 @@ class Parameter(Base):
         ),
     )
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    depot = Column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     max_vehicle_capacity_kg = Column(Numeric, nullable=False, default=4500)
     max_weight_kg = Column(Numeric, nullable=False, default=4500)
     max_volume_m3 = Column(Numeric, nullable=False, default=20)

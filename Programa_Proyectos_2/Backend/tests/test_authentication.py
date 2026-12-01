@@ -102,3 +102,40 @@ def test_unconfigured_auth_is_unavailable(monkeypatch):
     with pytest.raises(HTTPException) as error:
         authenticate()
     assert error.value.status_code == 503
+
+
+def test_connection_reuse_still_revalidates_tokens_and_roles(provider):
+    async def scenario():
+        async with security.authentication_connections():
+            shared = security._shared_client
+            assert (
+                await security.get_current_user(
+                    HTTPAuthorizationCredentials(
+                        scheme="Bearer", credentials="first-token"
+                    )
+                )
+            ).role == "admin"
+            provider["role"] = "operator"
+            assert (
+                await security.get_current_user(
+                    HTTPAuthorizationCredentials(
+                        scheme="Bearer", credentials="second-token"
+                    )
+                )
+            ).role == "operator"
+            assert security._shared_client is shared
+            assert "Authorization" not in shared.headers
+            provider["auth_status"] = 401
+            with pytest.raises(HTTPException) as error:
+                await security.get_current_user(
+                    HTTPAuthorizationCredentials(
+                        scheme="Bearer", credentials="revoked-token"
+                    )
+                )
+            assert error.value.status_code == 401
+        assert security._shared_client is None
+
+    asyncio.run(scenario())
+    assert len(provider["requests"]) == 5
+    assert provider["requests"][0].headers["Authorization"] == "Bearer first-token"
+    assert provider["requests"][2].headers["Authorization"] == "Bearer second-token"

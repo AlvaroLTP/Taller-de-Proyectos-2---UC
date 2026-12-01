@@ -1,0 +1,17 @@
+{
+  "committed": true,
+  "migration": "20261129010000_route_cancellation.sql",
+  "sha256": "cef4c68fd79d256eb38a286698f139fa59cec24f4f3dfadaf91db07071343dee",
+  "created_at": "2026-11-29T21:42:14.591668+00:00",
+  "counts_before": {
+    "orders": 2,
+    "routes": 2
+  },
+  "counts_after": {
+    "orders": 2,
+    "routes": 2
+  },
+  "constraint_validated": true,
+  "records_deleted": 0,
+  "permissions_changed": false
+}

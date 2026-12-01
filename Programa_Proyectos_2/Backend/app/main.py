@@ -1,7 +1,13 @@
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.api.routes import (
+    bootstrap,
     clients,
     drivers,
     health,
@@ -9,13 +15,38 @@ from app.api.routes import (
     orders,
     parameters,
     routes,
+    sustainability,
     traffic,
     vehicles,
 )
 from app.core.config import settings
-from app.core.security import get_current_user
+from app.core.security import authentication_connections, get_current_user
 
-app = FastAPI(title=settings.APP_NAME, debug=False)
+
+@asynccontextmanager
+async def lifespan(_app):
+    async with authentication_connections():
+        yield
+
+
+app = FastAPI(title=settings.APP_NAME, debug=False, lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request, exc):
+    # Validation errors must not echo submitted passwords or entire request bodies.
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": [
+                {"loc": error["loc"], "msg": error["msg"], "type": error["type"]}
+                for error in exc.errors()
+            ]
+        },
+    )
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -36,12 +67,14 @@ async def security_headers(request, call_next):
 
 app.include_router(health.router)
 for module in (
+    bootstrap,
     vehicles,
     drivers,
     clients,
     orders,
     parameters,
     routes,
+    sustainability,
     traffic,
     notifications,
 ):

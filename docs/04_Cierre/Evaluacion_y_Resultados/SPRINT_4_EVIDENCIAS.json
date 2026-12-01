@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-29",
+  "timezone": "America/Lima",
+  "backend": {
+    "executed": 143,
+    "passed": 143,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "duration_seconds": 20.349,
+    "coverage_percent": 73.96298659859605,
+    "warning": "Starlette TestClient/httpx deprecation"
+  },
+  "browser": {
+    "startTime": "2026-11-29T19:42:14.154Z",
+    "duration": 99075.465,
+    "expected": 8,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "benchmark": {
+    "environment": "FastAPI TestClient + SQLite in-memory, deterministic synthetic fixture, coverage enabled",
+    "orders": 150,
+    "vehicles": 15,
+    "generation_150_orders_ms": 158.825,
+    "reoptimization_all_routes_ms": 556.661,
+    "production_verified": false
+  },
+  "frontend_checks": {
+    "typecheck": "passed",
+    "eslint_errors": 0,
+    "eslint_existing_warnings": 2,
+    "build": "passed",
+    "vite_modules": 1664,
+    "build_seconds": 2.68,
+    "npm_audit_reported_vulnerabilities": 0
+  },
+  "python_dependencies": {
+    "pip_check": "passed",
+    "pip_audit_vulnerable_packages": 0,
+    "security_fix": "opentelemetry-api 1.45.1 -> 1.45.2"
+  },
+  "postgresql": {
+    "mode": "read-only metadata and aggregate counters",
+    "connected": true,
+    "sprint4_migration_applied": true,
+    "security_migration_applied": true,
+    "postgis_installed": false,
+    "new_write_integration_verified": false,
+    "evidence": "SPRINT_4_POSTGRES_SOLO_LECTURA.json",
+    "read_service_contracts_verified": true,
+    "all_pending_constraints_validated": true,
+    "migration_receipt": "SPRINT_4_MIGRACIONES_EJECUTADAS.json",
+    "post_migration_evidence": "SPRINT_4_POSTGRES_DESPUES_MIGRACIONES.json",
+    "runtime_evidence": "SPRINT_4_VERIFICACION_ARRANQUE.json"
+  },
+  "limitations": [
+    "No PostgreSQL write tests or concurrent transactions",
+    "Identity fixtures in local tests; no remote Supabase login/RLS runtime test",
+    "No GPS, roads, depot or measured fuel",
+    "Availability 99.5% not verified",
+    "Git tracked-file status unavailable"
+  ],
+  "post_migration_backend_tests": {
+    "executed": 150,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "duration_seconds": 7.268
+  },
+  "administrative_operations": {
+    "backend_tests_passed": 166,
+    "backend_tests_failed": 0,
+    "browser": {
+      "startTime": "2026-11-29T21:43:18.207Z",
+      "duration": 84735.726,
+      "expected": 10,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "frontend_typecheck": "passed",
+    "frontend_lint": "passed with 2 existing warnings",
+    "frontend_build": "passed",
+    "route_cancellation_migration_applied": true,
+    "existing_records_preserved": true,
+    "migration_receipt": "SPRINT_4_CANCELACION_HABILITADA.json",
+    "production_orders_deleted_during_deployment": 0
+  },
+  "planning_capacity_assignment_fix": {
+    "backend_passed": 168,
+    "backend_failed": 0,
+    "browser_regression": {
+      "startTime": "2026-11-29T22:15:20.448Z",
+      "duration": 10585.458999999999,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "typecheck": "passed",
+    "lint": "passed with existing warnings",
+    "build": "passed",
+    "real_order_volume_m3": 10,
+    "original_vehicle_capacity_m3": 8.5,
+    "assigned_vehicle_code": "VEH-016",
+    "assigned_vehicle_capacity_m3": 22,
+    "real_read_only_optimizer_check_valid": true,
+    "real_routes_generated_during_diagnosis": 0
+  }
+}

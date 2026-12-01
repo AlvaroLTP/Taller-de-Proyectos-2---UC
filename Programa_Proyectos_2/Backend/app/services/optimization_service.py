@@ -13,6 +13,12 @@ def clock(value):
     return f"{value // 60:02d}:{value % 60:02d}"
 
 
+def compatible_pair(driver, vehicle):
+    return (not driver.vehicle_id or driver.vehicle_id == vehicle.id) and (
+        not vehicle.driver_id or vehicle.driver_id == driver.id
+    )
+
+
 def distance(a, b):
     lat1, lon1, lat2, lon2 = map(
         radians, [float(a.lat), float(a.lng), float(b.lat), float(b.lng)]
@@ -33,7 +39,7 @@ def distance(a, b):
 
 
 class BasicOptimizationService:
-    """Deterministic feasible greedy plan; distances are geographic estimates between stops."""
+    """Deterministic feasible plan using geographic distance and an optional real origin."""
 
     async def generate_routes(self, context):
         p = context["parameters"]
@@ -48,14 +54,20 @@ class BasicOptimizationService:
         vehicles = list(context["vehicles"])
         routes, errors = [], []
         for driver in context["drivers"]:
-            vehicle = next(
-                (
-                    v
-                    for v in vehicles
-                    if (not driver.vehicle_id or driver.vehicle_id == v.id)
-                    and (not v.driver_id or v.driver_id == driver.id)
+            candidates = [v for v in vehicles if compatible_pair(driver, v)]
+            # Prefer a compatible vehicle that can carry the pending orders;
+            # choosing the first small vehicle can reject an otherwise valid plan.
+            vehicle = max(
+                candidates,
+                key=lambda v: sum(
+                    float(o.weight_kg)
+                    <= min(
+                        float(v.capacity_kg), p.max_weight_kg, p.max_vehicle_capacity_kg
+                    )
+                    and float(o.volume_m3) <= min(float(v.capacity_m3), p.max_volume_m3)
+                    for o in remaining
                 ),
-                None,
+                default=None,
             )
             if vehicle is None:
                 continue
@@ -80,7 +92,10 @@ class BasicOptimizationService:
                     order.time_window_start, order.time_window_end
                 ):
                     continue
-                leg = distance(batch[-1], order) if batch else 0
+                previous = batch[-1] if batch else p.depot
+                leg = distance(previous, order) if previous else 0
+                return_leg = distance(order, p.depot) if p.depot and p.depot.return_to_start else 0
+                return_minutes = ceil(return_leg / p.average_speed_km_h * 60)
                 service = 20 if order.requires_special_attention else 10
                 arrival = max(
                     now + ceil(leg / p.average_speed_km_h * 60),
@@ -101,8 +116,9 @@ class BasicOptimizationService:
                 ):
                     continue
                 if (
-                    end - start > p.max_operation_time_h * 60
-                    or km + leg > p.max_distance_km
+                    end + return_minutes > minutes(driver.shift_end)
+                    or end + return_minutes - start > p.max_operation_time_h * 60
+                    or km + leg + return_leg > p.max_distance_km
                 ):
                     continue
                 now = end
@@ -112,6 +128,11 @@ class BasicOptimizationService:
                 batch.append(order)
                 remaining.remove(order)
             if batch:
+                if p.depot and p.depot.return_to_start:
+                    return_leg = distance(batch[-1], p.depot)
+                    km += return_leg
+                    now += ceil(return_leg / p.average_speed_km_h * 60)
+                distance_km = round(km, 3)
                 routes.append(
                     {
                         "driver_id": driver.id,
@@ -120,9 +141,9 @@ class BasicOptimizationService:
                         "departure_time": clock(start),
                         "estimated_arrival_time": clock(now),
                         "estimated_time_min": now - start,
-                        "total_distance_km": round(km, 3),
+                        "total_distance_km": distance_km,
                         "emissions_kg_co2": round(
-                            km * float(vehicle.emissions_per_km), 3
+                            distance_km * float(vehicle.emissions_per_km), 3
                         ),
                         "total_deliveries": len(batch),
                         "completed_deliveries": 0,

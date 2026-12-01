@@ -1,0 +1,460 @@
+{
+  "connected": true,
+  "tables": [
+    "clients",
+    "drivers",
+    "notifications",
+    "orders",
+    "parameters",
+    "profiles",
+    "routes",
+    "vehicles"
+  ],
+  "extensions": [
+    "pg_stat_statements",
+    "pgcrypto",
+    "plpgsql",
+    "supabase_vault",
+    "uuid-ossp"
+  ],
+  "routes_columns": [
+    "code",
+    "completed_deliveries",
+    "created_at",
+    "date",
+    "departure_time",
+    "driver_id",
+    "emissions_kg_co2",
+    "estimated_arrival_time",
+    "estimated_time_min",
+    "id",
+    "status",
+    "stops",
+    "total_deliveries",
+    "total_distance_km",
+    "vehicle_id"
+  ],
+  "permissions": [
+    {
+      "table_name": "clients",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": true
+    },
+    {
+      "table_name": "drivers",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": true
+    },
+    {
+      "table_name": "notifications",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": true
+    },
+    {
+      "table_name": "orders",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": true
+    },
+    {
+      "table_name": "parameters",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": true
+    },
+    {
+      "table_name": "profiles",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": true
+    },
+    {
+      "table_name": "routes",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": true
+    },
+    {
+      "table_name": "vehicles",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": true
+    }
+  ],
+  "constraints": [
+    {
+      "table_name": "clients",
+      "conname": "clients_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "drivers",
+      "conname": "drivers_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "notifications",
+      "conname": "notifications_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "orders_client_id_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "orders_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "parameters",
+      "conname": "parameters_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_driver_id_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_id_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_role_check",
+      "convalidated": true
+    },
+    {
+      "table_name": "routes",
+      "conname": "routes_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "vehicles",
+      "conname": "vehicles_pkey",
+      "convalidated": true
+    }
+  ],
+  "policies": [
+    {
+      "tablename": "clients",
+      "policyname": "auth_delete_clients",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "DELETE",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "clients",
+      "policyname": "auth_insert_clients",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "clients",
+      "policyname": "auth_select_clients",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "clients",
+      "policyname": "auth_update_clients",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "drivers",
+      "policyname": "auth_delete_drivers",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "DELETE",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "drivers",
+      "policyname": "auth_insert_drivers",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "drivers",
+      "policyname": "auth_select_drivers",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "drivers",
+      "policyname": "auth_update_drivers",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "notifications",
+      "policyname": "auth_delete_notifications",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "DELETE",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "notifications",
+      "policyname": "auth_insert_notifications",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "notifications",
+      "policyname": "auth_select_notifications",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "notifications",
+      "policyname": "auth_update_notifications",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "orders",
+      "policyname": "auth_delete_orders",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "DELETE",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "orders",
+      "policyname": "auth_insert_orders",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "orders",
+      "policyname": "auth_select_orders",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "orders",
+      "policyname": "auth_update_orders",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "parameters",
+      "policyname": "auth_delete_parameters",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "DELETE",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "parameters",
+      "policyname": "auth_insert_parameters",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "parameters",
+      "policyname": "auth_select_parameters",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "parameters",
+      "policyname": "auth_update_parameters",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "profiles",
+      "policyname": "select_own_profile",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = id)",
+      "with_check": null
+    },
+    {
+      "tablename": "routes",
+      "policyname": "auth_delete_routes",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "DELETE",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "routes",
+      "policyname": "auth_insert_routes",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "routes",
+      "policyname": "auth_select_routes",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "routes",
+      "policyname": "auth_update_routes",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "vehicles",
+      "policyname": "auth_delete_vehicles",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "DELETE",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "vehicles",
+      "policyname": "auth_insert_vehicles",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "vehicles",
+      "policyname": "auth_select_vehicles",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "vehicles",
+      "policyname": "auth_update_vehicles",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    }
+  ],
+  "duplicate_groups": {
+    "vehicles.code": 0,
+    "vehicles.plate": 0,
+    "vehicles.driver_id": 0,
+    "drivers.dni": 0,
+    "drivers.license": 0,
+    "drivers.vehicle_id": 0,
+    "orders.code": 0,
+    "routes.code": 0
+  },
+  "orphaned_assignments": {
+    "routes.driver_id": 0,
+    "routes.vehicle_id": 0,
+    "orders.client_id": 0,
+    "orders.driver_id": 0,
+    "vehicles.driver_id": 0,
+    "drivers.vehicle_id": 0,
+    "orders.route_id": 0
+  }
+}

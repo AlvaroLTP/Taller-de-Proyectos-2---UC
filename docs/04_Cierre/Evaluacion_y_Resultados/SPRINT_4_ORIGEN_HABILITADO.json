@@ -1,0 +1,18 @@
+{
+  "committed": true,
+  "migration": "20261129020000_route_origin.sql",
+  "sha256": "719d3f6ae8d99089708211b66eee5f2b84052fb0cce55a3928bf2ce158a8a1ce",
+  "created_at": "2026-11-29T22:38:50.653457+00:00",
+  "counts_before": {
+    "orders": 1,
+    "routes": 3,
+    "parameters": 1
+  },
+  "counts_after": {
+    "orders": 1,
+    "routes": 3,
+    "parameters": 1
+  },
+  "origin_coordinates_populated": false,
+  "permissions_changed": false
+}

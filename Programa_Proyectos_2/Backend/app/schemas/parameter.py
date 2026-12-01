@@ -5,7 +5,15 @@ from pydantic import Field
 from app.schemas.base import FuelType, InputModel, partial_model
 
 
+class Depot(InputModel):
+    name: str = Field(min_length=1, max_length=120)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    return_to_start: bool = False
+
+
 class ParameterBase(InputModel):
+    depot: Depot | None = None
     max_vehicle_capacity_kg: float = Field(default=4500, gt=0)
     max_weight_kg: float = Field(default=4500, gt=0)
     max_volume_m3: float = Field(default=20, gt=0)

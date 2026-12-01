@@ -4,8 +4,8 @@
 
 **Proyecto académico:** Taller de Proyectos 2 — Universidad Continental  
 **Enfoque de trabajo:** Desarrollo iterativo mediante sprints, con documentación de gestión y evidencias técnicas.  
-**Última actualización documental:** 17 de noviembre de 2026  
-**Versión de este README:** 1.1.0
+**Última actualización documental:** 30 de noviembre de 2026
+**Versión de este README:** 1.2.0
 
 > **Propósito del repositorio:** centralizar el código fuente, la documentación del ciclo de vida del proyecto, los entregables de cada sprint y las evidencias de verificación de EcoLogística Lima.
 
@@ -21,8 +21,9 @@
 8. [Pruebas, calidad y seguridad](#-pruebas-calidad-y-seguridad)
 9. [Ejecución del sistema](#-ejecución-del-sistema)
 10. [Estado y trabajo pendiente](#-estado-y-trabajo-pendiente)
-11. [Equipo del proyecto](#-equipo-del-proyecto)
-12. [Control de versiones y enlaces](#-control-de-versiones-y-enlaces)
+11. [Cierre del Proyecto](#-cierre-del-proyecto)
+12. [Equipo del proyecto](#-equipo-del-proyecto)
+13. [Control de versiones y enlaces](#-control-de-versiones-y-enlaces)
 
 ---
 
@@ -227,14 +228,28 @@ El código está en [`Programa_Proyectos_2/`](Programa_Proyectos_2/), donde se e
 
 ## 📊 Estado y trabajo pendiente
 
-**Corte de la documentación consultada: 17 de noviembre de 2026.** La información aquí resumida procede de los entregables versionados; no representa una verificación en tiempo real de Jira ni garantiza que el código desplegado coincida con esas evidencias.
+**Corte de la documentación consultada: 30 de noviembre de 2026.** La información aquí resumida procede de entregables versionados, evidencias de cierre y el historial Git local; no representa una verificación en tiempo real de Jira.
 
 - **Sprints 1 y 2:** existen informes de estado, impedimentos, revisión y retrospectiva.
 - **Sprint 3:** existen documentos de revisión y retrospectiva, además de una carpeta detallada de pruebas y consolidación. El README interno consultado estaba vacío.
-- **Sprint 4:** existen revisión, retrospectiva y seis archivos de evidencias técnicas; se reportan historias todavía en progreso.
-- **Pendientes identificados en Sprint 4:** completar criterios de aceptación y trazabilidad en Jira; comprobar migraciones y políticas RLS en un entorno seguro; evaluar vulnerabilidades npm; conservar ejecuciones verificables de CI y completar la validación remota del monitoreo.
+- **Sprint 4:** el desarrollo técnico concluyó en el cierre del proyecto el 30/11/2026, con evidencias de pruebas, migraciones, CI y arranque. La revisión y retrospectiva del 17/11 se conservan como antecedentes históricos.
+- **Actividades posteriores recomendadas:** completar la trazabilidad de Jira si el proceso académico la requiere; conservar mediciones de disponibilidad, rendimiento y sostenibilidad para una fase operativa futura.
 
 Para conocer el estado más detallado y evitar interpretar tareas abiertas como concluidas, consultar la [Revisión del Sprint 4](docs/03_Implementacion/Sprint_4/01%20Revisi%C3%B3n%20del%20Sprint%20V_1_0_0.md) y la [Retrospectiva del Sprint 4](docs/03_Implementacion/Sprint_4/02%20Retrospectiva%20del%20Sprint%20V_1_0_0.md).
+
+## 🏁 Cierre del Proyecto
+
+La documentación de cierre tiene corte al **30 de noviembre de 2026**. El desarrollo técnico del Sprint 4 está concluido y se respalda con cambios versionados, validaciones, migraciones y evidencias visuales. El cierre se entregó con una desviación de **13 días calendario** frente al hito del 17/11/2026; las métricas de simulación operativa se mantienen reproducibles y con alcance explícito.
+
+| Documento de cierre | Abrir |
+|---|---|
+| Reporte de Estado | [Documento](docs/04_Cierre/01%20Reporte%20de%20Estado%20V_1_0_0.md) |
+| Reporte de Variación | [Documento](docs/04_Cierre/02%20Reporte%20de%20Variaci%C3%B3n%20V_1_0_0.md) |
+| Reporte de Análisis de Valor Ganado — EVM | [Documento](docs/04_Cierre/03%20Reporte%20de%20An%C3%A1lisis%20de%20Valor%20Ganado%20-%20EVM%20V_1_0_0.md) |
+| Tableros de Control — Híbridos | [Documento](docs/04_Cierre/04%20Tableros%20de%20Control%20-%20H%C3%ADbridos%20V_1_0_0.md) |
+| Radiadores de Información | [Documento](docs/04_Cierre/05%20Radiadores%20de%20Informaci%C3%B3n%20V_1_0_0.md) |
+| Reporte Final del Proyecto | [Documento](docs/04_Cierre/06%20Reporte%20Final%20del%20Proyecto%20V_1_0_0.md) |
+| Reporte Final de Lecciones Aprendidas | [Documento](docs/04_Cierre/07%20Reporte%20Final%20de%20Lecciones%20Aprendidas%20V_1_0_0.md) |
 
 ## 👥 Equipo del proyecto
 
@@ -254,6 +269,7 @@ Para conocer el estado más detallado y evitar interpretar tareas abiertas como 
 |---|---|---|
 | 1.0.0 | Anterior | Índice general inicial con Sprint 1, Sprint 2 y una referencia parcial al Sprint 4. |
 | **1.1.0** | **17/11/2026** | Reorganización de la portada, incorporación completa de Sprint 3 y Sprint 4, enlaces a documentación, código, pruebas y resumen de pendientes. |
+| **1.2.0** | **30/11/2026** | Sección de cierre del proyecto y enlaces a los siete informes de cierre con evidencia y limitaciones. |
 
 **Enlaces generales**
 
