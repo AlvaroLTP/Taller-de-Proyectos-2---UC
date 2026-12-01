@@ -1,3 +1,4 @@
+from datetime import timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.helpers import get_record, save, scoped
 from app.core.database import get_db
 from app.core.security import CurrentUser, get_current_user, require_staff
-from app.models import Order, Route
+from app.models import Order, Route, RouteRevision
+from app.schemas.administration import AdministrativeReason
 from app.schemas.route import (
     RouteGenerateRequest,
     RouteGenerateResponse,
@@ -17,6 +19,7 @@ from app.schemas.route import (
     RouteValidationRequest,
     RouteValidationResponse,
 )
+from app.services.administrative_service import AdministrativeService
 from app.services.optimization_service import BasicOptimizationService
 from app.services.route_service import RouteService
 from app.services.route_validation_service import RouteValidationService
@@ -24,15 +27,53 @@ from app.services.route_validation_service import RouteValidationService
 router = APIRouter(prefix="/api/v1/routes")
 
 
+@router.post("/{id}/cancel", response_model=RouteResponse)
+async def cancel_route(
+    id: UUID,
+    data: AdministrativeReason,
+    user: CurrentUser = Depends(require_staff),
+    db: AsyncSession = Depends(get_db),
+):
+    return await AdministrativeService(db, user).cancel_route(id, data.reason)
+
+
 @router.post("/{id}/reoptimize", dependencies=[Depends(require_staff)])
 async def reoptimize(
     id: UUID,
     data: RouteReoptimizeRequest,
+    user: CurrentUser = Depends(require_staff),
     db: AsyncSession = Depends(get_db),
 ):
     return await RouteService(
         db, BasicOptimizationService(), RouteValidationService(db)
-    ).reoptimize(id, data.reason)
+    ).reoptimize(id, data, user)
+
+
+@router.get("/{id}/history", dependencies=[Depends(require_staff)])
+async def history(id: UUID, db: AsyncSession = Depends(get_db)):
+    rows = (
+        await db.execute(
+            select(RouteRevision)
+            .where(RouteRevision.route_id == id)
+            .order_by(RouteRevision.created_at, RouteRevision.id)
+        )
+    ).scalars()
+    return [
+        {
+            "id": str(r.id),
+            "reason": r.reason,
+            "outcome": r.outcome,
+            "actor_id": str(r.actor_id),
+            "created_at": r.created_at.replace(tzinfo=timezone.utc)
+            if r.created_at.tzinfo is None
+            else r.created_at,
+            "elapsed_ms": r.elapsed_ms,
+            "before": r.before,
+            "after": r.after,
+            "result": r.result,
+        }
+        for r in rows
+    ]
 
 
 @router.post(
@@ -110,6 +151,48 @@ async def update_status(
         if data.status == "finished" and any(o.status != "delivered" for o in orders):
             raise HTTPException(409, "La ruta tiene incidencias")
     if data.status == "in_route":
+        if (
+            route.requires_reoptimization
+            or not orders
+            or any(o.status == "cancelled" for o in orders)
+        ):
+            raise HTTPException(
+                409,
+                "Reoptimice la ruta antes de despachar; hay cambios o no tiene pedidos activos",
+            )
+        # Also honor changes to global limits made after planning.
+        from app.models import Driver, Parameter, Vehicle
+        from app.schemas.parameter import ParameterBase
+
+        driver = await db.get(Driver, route.driver_id)
+        vehicle = await db.get(Vehicle, route.vehicle_id)
+        params = (
+            (await db.execute(select(Parameter).order_by(Parameter.id)))
+            .scalars()
+            .first()
+        )
+        if (
+            not driver.available
+            or not vehicle.available
+            or driver.status != "available"
+            or vehicle.status != "available"
+        ):
+            raise HTTPException(409, "Los recursos no están disponibles")
+        result = await BasicOptimizationService().generate_routes(
+            {
+                "date": route.date,
+                "orders": orders,
+                "drivers": [driver],
+                "vehicles": [vehicle],
+                "parameters": ParameterBase.model_validate(params)
+                if params
+                else ParameterBase(),
+            }
+        )
+        if result.metrics["errors"]:
+            raise HTTPException(
+                409, "Las restricciones cambiaron; reoptimice antes de despachar"
+            )
         for order in orders:
             if order.status == "planned":
                 order.status = "in_route"

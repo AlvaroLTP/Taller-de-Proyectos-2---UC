@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID
 
@@ -9,6 +10,28 @@ from pydantic import BaseModel, ValidationError
 from app.core.config import settings
 
 bearer = HTTPBearer(auto_error=False)
+_shared_client: httpx.AsyncClient | None = None
+
+
+@asynccontextmanager
+async def authentication_connections():
+    """Reuse HTTPS connections, while revalidating identity and role on every request."""
+    global _shared_client
+    async with httpx.AsyncClient(timeout=10) as client:
+        _shared_client = client
+        try:
+            yield
+        finally:
+            _shared_client = None
+
+
+@asynccontextmanager
+async def authentication_client():
+    if _shared_client is not None and not _shared_client.is_closed:
+        yield _shared_client
+    else:
+        async with httpx.AsyncClient(timeout=10) as client:
+            yield client
 
 
 class CurrentUser(BaseModel):
@@ -31,7 +54,7 @@ async def get_current_user(
         "Authorization": f"Bearer {credentials.credentials}",
     }
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with authentication_client() as client:
             response = await client.get(
                 f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/user", headers=headers
             )
@@ -63,6 +86,12 @@ async def get_current_user(
 async def require_staff(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
     if user.role not in ("admin", "operator"):
         raise HTTPException(403, "Permiso insuficiente")
+    return user
+
+
+async def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    if user.role != "admin":
+        raise HTTPException(403, "Solo el administrador puede crear cuentas de acceso")
     return user
 
 

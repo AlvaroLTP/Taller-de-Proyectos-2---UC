@@ -81,9 +81,9 @@ export function MyRoutePage() {
       </div>
 
       <Card>
-        <CardHeader title="Mapa de mi ruta" subtitle="Representación visual simulada" />
+        <CardHeader title="Mapa de mi ruta" subtitle="Estimación geográfica; sin carreteras ni seguimiento GPS" />
         <div className="p-4">
-          <RouteMap stops={myRoute.stops} driverName={driver?.name} vehicleCode={vehicle?.code} totalDistance={myRoute.totalDistanceKm} />
+          <RouteMap stops={myRoute.stops} driverName={driver?.name} vehicleCode={vehicle?.code} totalDistance={myRoute.totalDistanceKm} depot={myRoute.depot} />
         </div>
       </Card>
 

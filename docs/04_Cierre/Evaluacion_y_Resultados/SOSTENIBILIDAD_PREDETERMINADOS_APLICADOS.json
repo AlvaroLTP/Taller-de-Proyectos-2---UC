@@ -1,0 +1,17 @@
+{
+  "committed": true,
+  "verified": true,
+  "created_at": "2026-11-30T00:36:37.030083+00:00",
+  "demonstration_data": true,
+  "existing_configured_values_preserved": true,
+  "orders_and_routes_preserved": true,
+  "route_snapshots_sha256": "593852325248dab60cdd557dcbc41ae0ca766c3d6af17cc9fe829134bc6ce7d8",
+  "fuel_prices_pen_per_l": {
+    "diesel": 5.0,
+    "gasoline": 5.5,
+    "hybrid": 5.5
+  },
+  "maintenance_pen_per_km": 0.25,
+  "additional_pen_per_route": 2.0,
+  "route_emission_limit_kg": 5.0
+}

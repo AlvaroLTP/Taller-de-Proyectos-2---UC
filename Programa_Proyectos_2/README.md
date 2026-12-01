@@ -3,6 +3,10 @@
 Aplicación React/TypeScript y API FastAPI para gestionar vehículos, conductores, clientes, pedidos y rutas.
 Supabase gestiona la autenticación y PostgreSQL. El frontend envía las operaciones a FastAPI con el token de sesión.
 
+## Cambios del 29 de noviembre de 2026
+
+El [registro consolidado de la jornada](docs/REGISTRO_CAMBIOS_2026-11-29.md) documenta auditoría, cinco migraciones aplicadas, pedidos y rutas, planificación con origen, cuentas de chofer, sostenibilidad y rendimiento. Incluye configuración de demostración, archivos y endpoints, comprobantes y limitaciones pendientes. La validación final registró **216 pruebas backend y 15 pruebas Chrome aprobadas**; la carga inicial pasó de ocho solicitudes de FastAPI a una.
+
 ## Ejecutar en desarrollo
 
 Requisitos: Python 3.11+, Node.js 24 LTS y un proyecto Supabase de desarrollo.
@@ -16,6 +20,8 @@ if (-not (Test-Path Backend/.env)) { Copy-Item Backend/.env.example Backend/.env
 ```
 
 Completar `Backend/.env`: conexión PostgreSQL con el controlador `postgresql+asyncpg`, URL de Supabase, clave pública y orígenes del frontend. Para conexiones que requieren TLS, usar `?ssl=require`. Codificar caracteres especiales de la contraseña en la URL. La conexión SQL es exclusivamente del servidor y debe permitir las operaciones de las tablas operativas; el backend aplica la autorización por usuario. No colocar su contraseña ni claves `service_role` en variables `VITE_*`.
+
+La creación de cuentas de chofer requiere además `SUPABASE_SERVICE_ROLE_KEY` en el backend y está reservada al administrador. Ver [cuentas de conductores](docs/CUENTAS_DE_CONDUCTORES.md). La clave configurada en el entorno de esta jornada se validó por lectura y el backend se reinició para cargarla.
 
 Configurar el frontend:
 
@@ -79,7 +85,9 @@ Las notificaciones actuales son compartidas entre operaciones. Los conductores r
 
 La generación valida identificadores, fecha del pedido, disponibilidad, asignaciones compatibles, capacidad de peso/volumen, límite de entregas, ventanas horarias, turno, duración y distancia máxima. No vuelve a planificar pedidos asignados. Si el algoritmo no encuentra un plan factible, devuelve errores y no guarda rutas parciales. Generación y asignación de pedidos se guardan en una transacción; los recursos se bloquean durante la planificación.
 
-El algoritmo es una heurística determinista: puede rechazar un conjunto aunque exista otra distribución factible. Calcula distancias geográficas entre entregas; no incluye viaje desde/hacia un almacén ni carreteras, tráfico o GPS. La primera parada tiene distancia inicial cero. Las emisiones y duraciones son estimaciones, no mediciones.
+El algoritmo es una heurística determinista: puede rechazar un conjunto aunque exista otra distribución factible. Con un origen configurado calcula inicio → entregas → regreso opcional e incluye esos tramos en distancia, tiempo y emisiones. Sin origen conserva la estimación parcial entre entregas y muestra sus limitaciones. Las distancias son geográficas, sin carreteras, tráfico ni GPS; las emisiones y duraciones son estimaciones. Ver [origen del recorrido](docs/SPRINT_4_ORIGEN_RECORRIDO.md).
+
+El entorno utiliza el origen provisional Base de pruebas — Lima (`-12.060278`, `-77.041389`), sin regreso. Los [valores ambientales predeterminados](docs/SOSTENIBILIDAD_VALORES_DE_DEMOSTRACION.md) están identificados como demostración. Deben reemplazarse por información operativa respaldada para su uso real.
 
 Las entregas con atención especial reservan 20 minutos; las demás, 10. `no_lunch_hours` excluye 12:00–14:00. La hora preferida es informativa; las ventanas de entrega y preferencia son restricciones. Los textos libres y la coordinación telefónica bloquean la planificación automática y requieren revisión manual; aún no existe un flujo de aprobación de esas condiciones.
 
@@ -110,7 +118,17 @@ Las pruebas Python usan SQLite en memoria con claves foráneas activas y un prov
 
 Las pruebas de RLS requieren un entorno PostgreSQL/Supabase desechable. El archivo SQL citado a continuación no viene en esta descarga y debe reconstruirse antes de ejecutar estos pasos. Requieren Docker y Supabase CLI. Desde `Frontend`, inicializar la configuración local con `supabase init` si todavía no existe, iniciar `supabase start` y ejecutar `supabase test db supabase/tests/security.test.sql` contra una instancia local desechable. No ejecutar `db reset` ni pruebas contra una base compartida. La prueba crea datos de ensayo dentro de una transacción y los revierte. Las comprobaciones SQL de la auditoría anterior no están presentes en esta descarga y no se ejecutaron en esta revisión.
 
-Se incluye [`.github/workflows/checks.yml`](../.github/workflows/checks.yml) para pruebas y auditorías al subir el proyecto a GitHub; ese workflow todavía no se ha ejecutado en GitHub.
+Se incluye `.github/workflows/checks.yml` para pruebas y auditorías al subir el proyecto a GitHub; ese workflow todavía no se ha ejecutado en GitHub.
+
+## Auditoría del Sprint 4 (29/11/2026)
+
+Se añadieron reoptimización con cambios atómicos e historial y un servicio ambiental FastAPI con periodos, costos configurables, emisiones trazables, CSV y propuestas de compensación. Ver [operación y contratos](docs/SPRINT_4_OPERACION.md) y [auditoría y cierre](SPRINT_4_AUDITORIA_Y_CIERRE.md).
+
+**Las tres migraciones de seguridad, integridad y Sprint 4 se aplicaron el 29/11/2026 con autorización explícita del usuario.** Se validaron 21 restricciones y se conservaron las cantidades de registros de las ocho tablas existentes. Las lecturas de rutas, pedidos y el servicio ambiental funcionan contra PostgreSQL. Ver [constancia de aplicación](docs/SPRINT_4_MIGRACIONES_EJECUTADAS.json) y [verificación de arranque](docs/SPRINT_4_VERIFICACION_ARRANQUE.json). Todavía deben configurarse parámetros ambientales reales y verificarse los flujos operativos completos antes del cierre. No ejecutar el seed histórico de rutas simuladas.
+
+El prechequeo `Backend/.venv/Scripts/python.exe scripts/check-sprint4-database.py` solo consulta metadatos y contadores, sin imprimir credenciales ni alterar datos.
+
+Las [operaciones administrativas de pedidos y rutas](docs/OPERACIONES_ADMINISTRATIVAS_PEDIDOS_Y_RUTAS.md) permiten a administración/operaciones editar o eliminar pedidos asignados y cancelar rutas iniciadas, con motivo e historial. La migración adicional `20261129010000_route_cancellation.sql` ya está aplicada en el entorno configurado y no debe omitirse al preparar otra instalación.
 
 Ver resultados, evidencias y trabajo pendiente en [la auditoría](docs/AUDITORIA_SISTEMA.md).
 
@@ -132,4 +150,4 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-La suite inicia una interfaz Vite, FastAPI real, SQLite desechable y un proveedor de identidad HTTP local. No cambia datos remotos. El monitor se ejecuta por separado; consultar los ejemplos y comandos en el informe actualizado. Las migraciones recuperadas siguen pendientes de revisión y aplicación. No aplicar el seed de rutas simuladas a datos reales.
+La suite inicia una interfaz Vite, FastAPI real, SQLite desechable y un proveedor de identidad HTTP local. No cambia datos remotos. El monitor se ejecuta por separado; consultar los ejemplos y comandos en el informe actualizado. El [registro de la jornada](docs/REGISTRO_CAMBIOS_2026-11-29.md) distingue las cinco migraciones ya aplicadas de los archivos históricos de la carpeta. No aplicar el seed de rutas simuladas a datos reales.

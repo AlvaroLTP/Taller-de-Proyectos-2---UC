@@ -7,9 +7,51 @@ from app.api.helpers import get_record, save, scoped, validated_patch
 from app.core.database import get_db
 from app.core.security import CurrentUser, get_current_user, require_staff
 from app.models import Order
+from app.schemas.administration import AdministrativeOrderUpdate, AdministrativeReason
 from app.schemas.order import OrderBase, OrderCreate, OrderResponse, OrderUpdate
+from app.services.administrative_service import AdministrativeService
 
 router = APIRouter(prefix="/api/v1/orders")
+
+
+@router.patch("/{id}/administrative", response_model=OrderResponse)
+async def administrative_edit(
+    id: UUID,
+    data: AdministrativeOrderUpdate,
+    user: CurrentUser = Depends(require_staff),
+    db: AsyncSession = Depends(get_db),
+):
+    return await AdministrativeService(db, user).edit_order(
+        id, data.changes, data.reason
+    )
+
+
+@router.delete("/{id}/administrative")
+async def administrative_delete(
+    id: UUID,
+    data: AdministrativeReason,
+    user: CurrentUser = Depends(require_staff),
+    db: AsyncSession = Depends(get_db),
+):
+    return await AdministrativeService(db, user).delete_order(id, data.reason)
+
+
+def require_pending_unassigned(order, action):
+    if order.status == "pending" and not order.route_id:
+        return
+    labels = {
+        "pending": "asignado a una ruta",
+        "planned": "planificado",
+        "in_route": "en ruta",
+        "delivered": "entregado",
+        "not_delivered": "no entregado",
+        "cancelled": "cancelado",
+    }
+    raise HTTPException(
+        409,
+        f"No se puede {action} el pedido: está {labels.get(order.status, 'procesado')}. "
+        "Solo se pueden editar o eliminar pedidos pendientes sin ruta asignada.",
+    )
 
 
 @router.get("/", response_model=list[OrderResponse])
@@ -54,8 +96,7 @@ async def update(
     if {"status", "route_id", "driver_id", "delivery_order"} & data.model_fields_set:
         raise HTTPException(422, "Use los endpoints de planificación y estado")
     obj = await get_record(db, Order, id, user, lock=True)
-    if obj.status != "pending":
-        raise HTTPException(409, "Solo se editan pedidos pendientes")
+    require_pending_unassigned(obj, "editar")
     validated_patch(obj, data, OrderBase)
     return await save(db, obj)
 
@@ -67,8 +108,7 @@ async def delete(
     db: AsyncSession = Depends(get_db),
 ):
     obj = await get_record(db, Order, id, user, lock=True)
-    if obj.status != "pending" or obj.route_id:
-        raise HTTPException(409, "No se elimina un pedido asignado o procesado")
+    require_pending_unassigned(obj, "eliminar")
     await db.delete(obj)
     await db.commit()
     return {"status": "deleted"}
@@ -125,6 +165,9 @@ async def update_status(
         route.completed_deliveries = sum(
             s["status"] == "delivered" for s in route.stops
         )
+        if data.status == "cancelled":
+            route.requires_reoptimization = True
+            obj.route_id = obj.driver_id = obj.delivery_order = None
     return await save(db, obj)
 
 

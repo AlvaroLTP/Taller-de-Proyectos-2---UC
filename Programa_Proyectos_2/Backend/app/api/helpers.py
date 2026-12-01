@@ -66,11 +66,18 @@ async def ensure_resource_editable(db, obj):
         else Route.vehicle_id == obj.id
     )
     active = (
-        await db.execute(
-            select(Route.id).where(
-                condition, Route.status.notin_(["finished", "with_incidents"])
+        (
+            await db.execute(
+                select(Route)
+                .where(condition, Route.status.notin_(["finished", "with_incidents", "cancelled"]))
+                .order_by(Route.id)
+                .with_for_update()
             )
         )
-    ).first()
-    if active:
-        raise HTTPException(409, "El recurso tiene una ruta activa")
+        .scalars()
+        .all()
+    )
+    if any(route.status == "in_route" for route in active):
+        raise HTTPException(409, "El recurso tiene una ruta en ejecución")
+    for route in active:
+        route.requires_reoptimization = True

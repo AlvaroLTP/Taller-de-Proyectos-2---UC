@@ -35,6 +35,36 @@ def test_empty_plan_returns_errors(api):
     assert len(result["errors"]) == 3
 
 
+def test_planning_explains_volume_and_assignment_and_accepts_correct_vehicle(api, seed):
+    assert (
+        api.patch(
+            f"/api/v1/orders/{seed['order']['id']}", json={"volume_m3": 10}
+        ).status_code
+        == 200
+    )
+    assert (
+        api.put(
+            f"/api/v1/drivers/{seed['driver']['id']}/vehicle",
+            json={"vehicle_id": seed["vehicle"]["id"]},
+        ).status_code
+        == 200
+    )
+    body = {k: v for k, v in seed["vehicle"].items() if k not in ("id", "driver_id")}
+    body.update(code="V-SMALL", plate="SM-123", capacity_m3=8.5)
+    small = api.post("/api/v1/vehicles/", json=body).json()
+    invalid = api.post(
+        "/api/v1/routes/generate", json={**seed["plan"], "vehicle_ids": [small["id"]]}
+    )
+    assert invalid.status_code == 200 and not invalid.json()["valid"]
+    errors = " ".join(invalid.json()["errors"])
+    assert "V-1" in errors and "asignado" in errors
+    assert "10 m³" in errors and "8.5 m³" in errors
+    assert api.get("/api/v1/routes/").json() == []
+    valid = api.post("/api/v1/routes/generate", json=seed["plan"])
+    assert valid.json()["valid"], valid.text
+    assert valid.json()["routes"][0]["vehicle_id"] == seed["vehicle"]["id"]
+
+
 @pytest.mark.parametrize("field", ["order_ids", "vehicle_ids", "driver_ids"])
 def test_missing_selected_record(api, seed, field):
     seed["plan"][field] = [str(uuid4())]

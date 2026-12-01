@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "mode": "read_only_service_and_response_validation",
+  "checks": {
+    "clients": {
+      "valid_response_records": 20
+    },
+    "drivers": {
+      "valid_response_records": 2
+    },
+    "vehicles": {
+      "valid_response_records": 20
+    },
+    "orders": {
+      "valid_response_records": 6
+    },
+    "routes": {
+      "valid_response_records": 2
+    },
+    "environmental_report": {
+      "valid": true,
+      "routes_count": 0,
+      "routes_without_documented_emissions": 0
+    }
+  }
+}

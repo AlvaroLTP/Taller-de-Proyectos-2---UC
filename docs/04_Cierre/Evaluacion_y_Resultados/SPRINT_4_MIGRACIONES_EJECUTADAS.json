@@ -1,0 +1,42 @@
+{
+  "started_at": "2026-11-29T20:57:25.094904+00:00",
+  "applied": [
+    {
+      "file": "20261026150000_secure_api_access.sql",
+      "sha256": "3e7b6768c9c66a4c6753524dde92d5417ef54a63bba64371ab0ab50ad52aa135"
+    },
+    {
+      "file": "20261026151000_data_constraints.sql",
+      "sha256": "387bfcee4a5690a9670725dd26d5cffcda0d40523ce25fe9b301ee40d0f424f7"
+    },
+    {
+      "file": "20261129000000_sprint4_audit_and_sustainability.sql",
+      "sha256": "c3bd5da7b39db74836152d0cc9cc74d33cd6ede0f8222861680796b6ad3e4dc5"
+    }
+  ],
+  "already_present": [],
+  "row_counts_before": {
+    "clients": 20,
+    "drivers": 2,
+    "notifications": 0,
+    "orders": 6,
+    "parameters": 1,
+    "profiles": 4,
+    "routes": 2,
+    "vehicles": 20
+  },
+  "row_counts_after": {
+    "clients": 20,
+    "drivers": 2,
+    "notifications": 0,
+    "orders": 6,
+    "parameters": 1,
+    "profiles": 4,
+    "routes": 2,
+    "vehicles": 20
+  },
+  "validated_constraints": 21,
+  "direct_client_access": false,
+  "committed": true,
+  "finished_at": "2026-11-29T20:57:39.175928+00:00"
+}

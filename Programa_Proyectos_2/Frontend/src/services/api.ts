@@ -1,4 +1,5 @@
 import { request, ApiError } from './http';
+import type { SustainabilityReport, SustainabilityConfig, ReoptimizationOptions, RouteRevision } from '@/types/sprint4';
 
 // Rows retain the SQL field names exposed by the FastAPI contracts.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -6,15 +7,12 @@ type Row = Record<string, any>;
 import type {
   Vehicle,
   Driver,
+  DriverCredentials,
   Client,
   Order,
   Route,
   OperationalParameters,
   SustainabilityMetrics,
-  CostAnalysis,
-  EmissionsBreakdown,
-  CarbonCompensationPlan,
-  CarbonInitiative,
   ReoptimizationResult,
   DriverSchedule,
   Notification,
@@ -61,6 +59,7 @@ function toVehicleRow(v: Partial<Vehicle>): Row {
 
 function mapDriver(r: Row): Driver {
   return {
+    accountUserId: r.account_user_id || undefined,
     id: r.id,
     name: r.name,
     dni: r.dni,
@@ -242,6 +241,11 @@ function mapRoute(r: Row): Route {
     emissionsKgCO2: +r.emissions_kg_co2,
     status: r.status,
     completedDeliveries: r.completed_deliveries,
+    version: r.version,
+    requiresReoptimization: r.requires_reoptimization,
+    metricsInvalidated: !!r.environmental_basis?.invalidated_by_administrative_change,
+    distanceMethod: r.environmental_basis?.method ?? null,
+    depot: r.environmental_basis?.depot ? { ...r.environmental_basis.depot, returnToStart: r.environmental_basis.depot.return_to_start } : null,
     totalDeliveries: r.total_deliveries,
   };
 }
@@ -259,6 +263,7 @@ function mapNotification(r: Row): Notification {
 
 function mapParameters(r: Row): OperationalParameters {
   return {
+    depot: r.depot ? { ...r.depot, returnToStart: r.depot.return_to_start } : null,
     maxVehicleCapacityKg: +r.max_vehicle_capacity_kg,
     maxWeightKg: +r.max_weight_kg,
     maxVolumeM3: +r.max_volume_m3,
@@ -271,6 +276,29 @@ function mapParameters(r: Row): OperationalParameters {
     maxDeliveriesPerRoute: +r.max_deliveries_per_route,
   };
 }
+
+export const appResources = ['vehicles', 'drivers', 'clients', 'orders', 'routes', 'parameters', 'notifications'] as const;
+export type AppResource = typeof appResources[number];
+export interface AppSnapshot {
+  vehicles?: Vehicle[]; drivers?: Driver[]; clients?: Client[]; orders?: Order[];
+  routes?: Route[]; parameters?: OperationalParameters; notifications?: Notification[];
+}
+
+export const appDataService = {
+  async load(resources: readonly AppResource[] = appResources): Promise<AppSnapshot> {
+    const selected = [...new Set(resources)].sort().join(',');
+    const rows = await request<Row>(`/bootstrap?${new URLSearchParams({ resources: selected })}`);
+    const result: AppSnapshot = {};
+    if (rows.vehicles) result.vehicles = rows.vehicles.map(mapVehicle).sort((a: Vehicle, b: Vehicle) => a.code.localeCompare(b.code));
+    if (rows.drivers) result.drivers = rows.drivers.map(mapDriver).sort((a: Driver, b: Driver) => a.name.localeCompare(b.name));
+    if (rows.clients) result.clients = rows.clients.map(mapClient).sort((a: Client, b: Client) => a.name.localeCompare(b.name));
+    if (rows.orders) result.orders = rows.orders.map(mapOrder).sort((a: Order, b: Order) => a.code.localeCompare(b.code));
+    if (rows.routes) result.routes = rows.routes.map(mapRoute).sort((a: Route, b: Route) => a.code.localeCompare(b.code));
+    if (rows.parameters) result.parameters = mapParameters(rows.parameters);
+    if (rows.notifications) result.notifications = rows.notifications.map(mapNotification);
+    return result;
+  },
+};
 
 // Operational writes always go through FastAPI, which enforces roles and transactions.
 export const vehicleService = {
@@ -301,10 +329,14 @@ export const driverService = {
   async getAll(): Promise<Driver[]> {
     return (await request<Row[]>('/drivers/')).map(mapDriver).sort((a, b) => a.name.localeCompare(b.name));
   },
-  async create(driver: Omit<Driver, 'id'>): Promise<Driver> {
+  async create(driver: Omit<Driver, 'id'>, account?: DriverCredentials): Promise<Driver> {
     const row = toDriverRow(driver);
+    if (account) row.account = account;
     delete row.vehicle_id;
     return mapDriver(await request<Row>('/drivers/', 'POST', row));
+  },
+  async createAccount(id: string, account: DriverCredentials): Promise<Driver> {
+    return mapDriver(await request<Row>(`/drivers/${id}/account`, 'POST', account));
   },
   async update(id: string, updates: Partial<Driver>): Promise<Driver> {
     const row = toDriverRow(updates);
@@ -348,9 +380,10 @@ export const orderService = {
   async create(order: Omit<Order, 'id'>): Promise<Order> {
     return mapOrder(await request<Row>('/orders/', 'POST', toOrderRow(order)));
   },
-  async update(id: string, updates: Partial<Order>): Promise<Order> {
+  async update(id: string, updates: Partial<Order>, reason?: string): Promise<Order> {
     const row = toOrderRow(updates);
     for (const field of ['status', 'route_id', 'driver_id', 'delivery_order']) delete row[field];
+    if (reason) return mapOrder(await request<Row>(`/orders/${id}/administrative`, 'PATCH', { reason, changes: row }));
     return mapOrder(await request<Row>(`/orders/${id}`, 'PATCH', row));
   },
   async updateStatus(id: string, status: Order['status'], extras?: Partial<Order>): Promise<Order> {
@@ -358,7 +391,10 @@ export const orderService = {
       status, incident_reason: extras?.incidentReason, incident_notes: extras?.incidentNotes,
     }));
   },
-  async delete(id: string): Promise<void> { await request(`/orders/${id}`, 'DELETE'); },
+  async delete(id: string, reason?: string): Promise<void> {
+    if (reason) await request(`/orders/${id}/administrative`, 'DELETE', { reason });
+    else await request(`/orders/${id}`, 'DELETE');
+  },
 };
 
 export const routeService = {
@@ -377,9 +413,13 @@ export const routeService = {
   async updateStatus(id: string, status: Route['status']): Promise<Route> {
     return mapRoute(await request<Row>(`/routes/${id}/status`, 'PUT', { status }));
   },
-  async reoptimize(id: string, reason: string): Promise<ReoptimizationResult> {
-    return request<ReoptimizationResult>(`/routes/${id}/reoptimize`, 'POST', { reason });
+  async cancel(id: string, reason: string): Promise<Route> {
+    return mapRoute(await request<Row>(`/routes/${id}/cancel`, 'POST', { reason }));
   },
+  async reoptimize(id: string, reason: string, options?: ReoptimizationOptions): Promise<ReoptimizationResult> {
+    return request<ReoptimizationResult>(`/routes/${id}/reoptimize`, 'POST', { reason, ...options });
+  },
+  history: (id: string): Promise<RouteRevision[]> => request(`/routes/${id}/history`),
   async delete(id: string): Promise<void> { await request(`/routes/${id}`, 'DELETE'); },
 };
 
@@ -387,6 +427,7 @@ export const parameterService = {
   async get(): Promise<OperationalParameters> { return mapParameters(await request<Row>('/parameters/')); },
   async update(updates: Partial<OperationalParameters>): Promise<OperationalParameters> {
     const row = {
+      depot: updates.depot ? { name: updates.depot.name, lat: updates.depot.lat, lng: updates.depot.lng, return_to_start: updates.depot.returnToStart } : updates.depot,
       max_vehicle_capacity_kg: updates.maxVehicleCapacityKg, max_weight_kg: updates.maxWeightKg,
       max_volume_m3: updates.maxVolumeM3, average_speed_km_h: updates.averageSpeedKmH,
       max_operation_time_h: updates.maxOperationTimeH, estimated_consumption_km_per_l: updates.estimatedConsumptionKmPerL,
@@ -397,255 +438,14 @@ export const parameterService = {
   },
 };
 
-// ---- Sustainability ----
+// Environmental business rules run exclusively in FastAPI.
 export const sustainabilityService = {
-  async getMetrics(): Promise<SustainabilityMetrics> {
-    const [routes, vehicles, orders] = await Promise.all([
-      request<Row[]>('/routes/'), request<Row[]>('/vehicles/'), request<Row[]>('/orders/'),
-    ]);
-
-    const r = routes || [];
-    const v = vehicles || [];
-    const o = orders || [];
-
-    const totalDistance = r.reduce((s: number, rt: Row) => s + +rt.total_distance_km, 0);
-    const totalEmissions = r.reduce((s: number, rt: Row) => s + +rt.emissions_kg_co2, 0);
-    const totalConsumption = r.reduce((s: number, rt: Row) => {
-      const veh = v.find((vv: Row) => vv.id === rt.vehicle_id);
-      if (!veh || veh.fuel_type === 'electric' || +veh.consumption_km_per_l === 0) return s;
-      return s + +rt.total_distance_km / +veh.consumption_km_per_l;
-    }, 0);
-    const completed = o.filter((oo: Row) => oo.status === 'delivered').length;
-
-    return {
-      totalEmissionsKgCO2: +totalEmissions.toFixed(1),
-      totalDistanceKm: +totalDistance.toFixed(1),
-      estimatedConsumptionL: +totalConsumption.toFixed(1),
-      deliveriesCompleted: completed,
-      emissionsByRoute: r.map((rt: Row) => ({ routeCode: rt.code, emissions: +rt.emissions_kg_co2 })),
-      emissionsByVehicle: v
-        .filter((vv: Row) => vv.fuel_type !== 'electric')
-        .map((vv: Row) => {
-          const emissions = r.filter((rt: Row) => rt.vehicle_id === vv.id)
-            .reduce((sum, route) => sum + +route.emissions_kg_co2, 0);
-          return { vehicleCode: vv.code, emissions: +emissions.toFixed(1) };
-        }),
-      efficiencyIndex: +(completed / (totalDistance || 1)).toFixed(2),
-    };
-  },
-
-  async getCostAnalysis(): Promise<CostAnalysis> {
-    const [routes, vehicles, orders] = await Promise.all([
-      request<Row[]>('/routes/'), request<Row[]>('/vehicles/'), request<Row[]>('/orders/'),
-    ]);
-
-    const r = routes || [];
-    const v = vehicles || [];
-    const o = orders || [];
-
-    const dieselPricePerL = 16.5; // PEN per liter (Peru 2026 estimate)
-    const maintenanceCostPerKm = 0.85; // PEN per km
-
-    const fuelCostPerRoute = r.map((rt: Row) => {
-      const veh = v.find((vv: Row) => vv.id === rt.vehicle_id);
-      const consumption = veh && veh.fuel_type !== 'electric' && +veh.consumption_km_per_l > 0
-        ? +rt.total_distance_km / +veh.consumption_km_per_l
-        : 0;
-      const fuelType = veh?.fuel_type || 'diesel';
-      const pricePerL = fuelType === 'gasoline' ? 18.5 : fuelType === 'diesel' ? 16.5 : fuelType === 'cng' ? 8.5 : 16.5;
-      return { routeCode: rt.code, cost: +(consumption * pricePerL).toFixed(2) };
-    });
-
-    const fuelCostPerVehicle = v.map((vv: Row) => {
-      const distance = r.filter((rt: Row) => rt.vehicle_id === vv.id)
-        .reduce((sum, route) => sum + +route.total_distance_km, 0);
-      const consumption = vv.fuel_type !== 'electric' && +vv.consumption_km_per_l > 0
-        ? distance / +vv.consumption_km_per_l
-        : 0;
-      const pricePerL = vv.fuel_type === 'gasoline' ? 18.5 : vv.fuel_type === 'diesel' ? 16.5 : vv.fuel_type === 'cng' ? 8.5 : 16.5;
-      return { vehicleCode: vv.code, cost: +(consumption * pricePerL).toFixed(2), fuelType: vv.fuel_type };
-    });
-
-    const fuelCostTotal = fuelCostPerRoute.reduce((s, f) => s + f.cost, 0);
-    const totalDistance = r.reduce((s, rt) => s + +rt.total_distance_km, 0);
-    const maintenanceCostTotal = +(totalDistance * maintenanceCostPerKm).toFixed(2);
-    const totalOperationalCost = +(fuelCostTotal + maintenanceCostTotal).toFixed(2);
-    const completed = o.filter((oo: Row) => oo.status === 'delivered').length;
-
-    return {
-      fuelCostTotal: +fuelCostTotal.toFixed(2),
-      fuelCostPerRoute,
-      fuelCostPerVehicle,
-      maintenanceCostTotal,
-      totalOperationalCost,
-      costPerDelivery: completed > 0 ? +(totalOperationalCost / completed).toFixed(2) : 0,
-      costPerKm: totalDistance > 0 ? +(totalOperationalCost / totalDistance).toFixed(2) : 0,
-      dieselPricePerL,
-      maintenanceCostPerKm,
-    };
-  },
-
-  async getEmissionsBreakdown(): Promise<EmissionsBreakdown> {
-    const [routes, vehicles] = await Promise.all([request<Row[]>('/routes/'), request<Row[]>('/vehicles/')]);
-
-    const r = routes || [];
-    const v = vehicles || [];
-
-    const totalEmissionsKg = r.reduce((s, rt) => s + +rt.emissions_kg_co2, 0);
-    const totalEmissionsTons = +(totalEmissionsKg / 1000).toFixed(3);
-
-    // Emissions by fuel type
-    const fuelMap: Record<string, number> = {};
-    r.forEach((rt: Row) => {
-      const veh = v.find((vv: Row) => vv.id === rt.vehicle_id);
-      const ft = veh?.fuel_type || 'diesel';
-      const label = ft === 'diesel' ? 'Diésel' : ft === 'gasoline' ? 'Gasolina' : ft === 'hybrid' ? 'Híbrido' : ft === 'electric' ? 'Eléctrico' : 'GNC';
-      fuelMap[label] = (fuelMap[label] || 0) + +rt.emissions_kg_co2;
-    });
-    const totalForPct = Object.values(fuelMap).reduce((s, n) => s + n, 0) || 1;
-    const emissionsByFuelType = Object.entries(fuelMap).map(([fuelType, emissions]) => ({
-      fuelType,
-      emissions: +emissions.toFixed(1),
-      percentage: +((emissions / totalForPct) * 100).toFixed(1),
-    }));
-
-    // Emissions by district
-    const districtMap: Record<string, number> = {};
-    r.forEach((rt: Row) => {
-      (rt.stops || []).forEach((s: Row) => {
-        districtMap[s.district] = (districtMap[s.district] || 0) + (+rt.emissions_kg_co2 / (rt.stops?.length || 1));
-      });
-    });
-    const emissionsByDistrict = Object.entries(districtMap)
-      .map(([district, emissions]) => ({ district, emissions: +emissions.toFixed(1) }))
-      .sort((a, b) => b.emissions - a.emissions);
-
-    const emissionsByRoute = r.map((rt: Row) => ({
-      routeCode: rt.code,
-      emissions: +rt.emissions_kg_co2,
-      distance: +rt.total_distance_km,
-    }));
-
-    // Savings: electric vs diesel average, hybrid vs diesel average
-    const dieselAvgEmissionsPerKm = 0.295;
-    const electricRoutes = r.filter((rt: Row) => {
-      const veh = v.find((vv: Row) => vv.id === rt.vehicle_id);
-      return veh?.fuel_type === 'electric';
-    });
-    const hybridRoutes = r.filter((rt: Row) => {
-      const veh = v.find((vv: Row) => vv.id === rt.vehicle_id);
-      return veh?.fuel_type === 'hybrid';
-    });
-    const electricVehicleSavings = electricRoutes.reduce((s, rt) =>
-      s + +rt.total_distance_km * dieselAvgEmissionsPerKm, 0);
-    const hybridVehicleSavings = hybridRoutes.reduce((s, rt) => {
-      const veh = v.find((vv: Row) => vv.id === rt.vehicle_id);
-      const actualPerKm = veh ? +veh.emissions_per_km : 0.165;
-      return s + +rt.total_distance_km * (dieselAvgEmissionsPerKm - actualPerKm);
-    }, 0);
-
-    // Equivalencies: 1 tree absorbs ~22 kg CO2/year
-    const equivalentTreesNeeded = Math.ceil(totalEmissionsKg / 22);
-    // 1 car emits ~120 kg CO2/100km => 1.2 kg/km
-    const equivalentCarsOffRoad = +(totalEmissionsKg / 120).toFixed(1);
-
-    return {
-      totalEmissionsKgCO2: +totalEmissionsKg.toFixed(1),
-      totalEmissionsTonsCO2: totalEmissionsTons,
-      emissionsByFuelType,
-      emissionsByDistrict,
-      emissionsByRoute,
-      electricVehicleSavings: +electricVehicleSavings.toFixed(1),
-      hybridVehicleSavings: +hybridVehicleSavings.toFixed(1),
-      equivalentTreesNeeded,
-      equivalentCarsOffRoad,
-    };
-  },
-
-  async getCarbonCompensationPlan(): Promise<CarbonCompensationPlan> {
-    const routes = await request<Row[]>('/routes/');
-    const r = routes || [];
-    const totalEmissionsKg = r.reduce((s, rt) => s + +rt.emissions_kg_co2, 0);
-    const totalEmissionsTons = +(totalEmissionsKg / 1000).toFixed(3);
-    const compensationTargetTons = +(totalEmissionsTons * 0.8).toFixed(3); // 80% target
-
-    const initiatives: CarbonInitiative[] = [
-      {
-        id: 'reforestacion-lomas',
-        name: 'Reforestación Lomas de Lachay',
-        description: 'Plantación de 500 árboles nativos en áreas degradadas de las Lomas de Lachay, Lima. Cada árbol absorbe aproximadamente 22 kg CO₂/año.',
-        type: 'reforestation',
-        compensationTons: +(0.022 * 500).toFixed(3),
-        costUSD: 2500,
-        costPerTon: +(2500 / (0.022 * 500)).toFixed(2),
-        timeframe: '12 meses',
-        impact: 'high',
-      },
-      {
-        id: 'paneles-solares-deposito',
-        name: 'Paneles solares en almacén central',
-        description: 'Instalación de 50 kWp en paneles fotovoltaicos en el depósito de DistriRápido para alimentar operaciones de carga de vehículos eléctricos.',
-        type: 'renewable_energy',
-        compensationTons: +(totalEmissionsTons * 0.15).toFixed(3),
-        costUSD: 45000,
-        costPerTon: +(45000 / (totalEmissionsTons * 0.15 || 1)).toFixed(2),
-        timeframe: '6 meses',
-        impact: 'high',
-      },
-      {
-        id: 'renovacion-flota-hibrida',
-        name: 'Renovación de flota a vehículos híbridos',
-        description: 'Reemplazo de 3 vehículos diésel por híbridos, reduciendo emisiones en approximately 45% por kilómetro recorrido.',
-        type: 'fleet_renewal',
-        compensationTons: +(totalEmissionsTons * 0.25).toFixed(3),
-        costUSD: 180000,
-        costPerTon: +(180000 / (totalEmissionsTons * 0.25 || 1)).toFixed(2),
-        timeframe: '18 meses',
-        impact: 'high',
-      },
-      {
-        id: 'optimizacion-rutas-vrp',
-        name: 'Optimización de rutas con algoritmo VRP',
-        description: 'Implementación del algoritmo de ahorros (Clarke-Wright) para reducir distancia total recorrida en approximately 30%. Referencia: literatura VRP.',
-        type: 'route_optimization',
-        compensationTons: +(totalEmissionsTons * 0.30).toFixed(3),
-        costUSD: 12000,
-        costPerTon: +(12000 / (totalEmissionsTons * 0.30 || 1)).toFixed(2),
-        timeframe: '3 meses',
-        impact: 'medium',
-      },
-      {
-        id: 'creditos-carbon-peru',
-        name: 'Compra de créditos de carbono certificados',
-        description: 'Adquisición de créditos REDD+ de proyectos certificados en la Amazonía peruana (Madre de Dios). Certificación VCS/Verra.',
-        type: 'carbon_credits',
-        compensationTons: +(totalEmissionsTons * 0.10).toFixed(3),
-        costUSD: +(totalEmissionsTons * 0.10 * 15).toFixed(2), // $15/ton
-        costPerTon: 15,
-        timeframe: 'Inmediato',
-        impact: 'medium',
-      },
-    ];
-
-    const totalCompensationTons = initiatives.reduce((s, i) => s + i.compensationTons, 0);
-    const totalInvestmentUSD = initiatives.reduce((s, i) => s + i.costUSD, 0);
-    const remainingEmissionsTons = +(totalEmissionsTons - totalCompensationTons).toFixed(3);
-    const netEmissionsTons = Math.max(0, remainingEmissionsTons);
-    const compensationPercentage = totalEmissionsTons > 0
-      ? +((totalCompensationTons / totalEmissionsTons) * 100).toFixed(1)
-      : 0;
-
-    return {
-      totalEmissionsTonsCO2: totalEmissionsTons,
-      compensationTargetTons,
-      compensationPercentage,
-      initiatives,
-      totalCompensationTons: +totalCompensationTons.toFixed(3),
-      totalInvestmentUSD: +totalInvestmentUSD.toFixed(2),
-      remainingEmissionsTons,
-      netEmissionsTons,
-    };
-  },
+  applyDemoDefaults: (): Promise<SustainabilityConfig> => request('/sustainability/config/demo-defaults', 'POST'),
+  getMetrics: (): Promise<SustainabilityMetrics> => request('/sustainability/metrics?scope=all'),
+  report: (query: string): Promise<SustainabilityReport> => request(`/sustainability/report?${query}`),
+  configuration: (): Promise<SustainabilityConfig> => request('/sustainability/config'),
+  configure: (data: SustainabilityConfig): Promise<SustainabilityConfig> => request('/sustainability/config', 'PUT', data),
+  export: (query: string): Promise<string> => request(`/sustainability/export?${query}`, 'GET', undefined, 'text'),
 };
 
 // ---- Notifications ----

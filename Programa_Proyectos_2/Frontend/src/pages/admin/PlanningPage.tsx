@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Charts';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Form';
-import { priorityConfig, formatMinutes } from '@/utils/formatters';
+import { priorityConfig, formatMinutes, hasUncalculatedTravel } from '@/utils/formatters';
 import { Package, Users, Truck, Map, Sparkles, ArrowRight, AlertTriangle, TrafficCone } from 'lucide-react';
 import type { Route } from '@/types';
 import { useNavigate } from 'react-router-dom';
 
 export function PlanningPage() {
-  const { orders, drivers, vehicles, generatePlan } = useApp();
+  const { orders, drivers, vehicles, routes, parameters, generatePlan } = useApp();
   const { toast, showToast } = useToast();
   const navigate = useNavigate();
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -20,13 +20,15 @@ export function PlanningPage() {
   const [selectedVehicles, setSelectedVehicles] = useState<string[]>([]);
   const [generating, setGenerating] = useState(false);
   const [generatedRoutes, setGeneratedRoutes] = useState<Route[]>([]);
+  const [planningError, setPlanningError] = useState('');
 
   const pendingOrders = useMemo(
     () => orders.filter((o) => o.status === 'pending' && !o.routeId && o.deliveryDate === date),
     [orders, date]
   );
-  const availableDrivers = useMemo(() => drivers.filter((d) => d.available), [drivers]);
-  const availableVehicles = useMemo(() => vehicles.filter((v) => v.available), [vehicles]);
+  const activeRoutes = useMemo(() => routes.filter(r => r.date === date && ['pending', 'preparing', 'in_route'].includes(r.status)), [routes, date]);
+  const availableDrivers = useMemo(() => drivers.filter((d) => d.available && d.status === 'available' && !activeRoutes.some(r => r.driverId === d.id)), [drivers, activeRoutes]);
+  const availableVehicles = useMemo(() => vehicles.filter((v) => v.available && v.status === 'available' && !activeRoutes.some(r => r.vehicleId === v.id)), [vehicles, activeRoutes]);
 
   // US-013: Analyze restrictions in selected orders
   const selectedOrderObjects = useMemo(
@@ -73,8 +75,20 @@ export function PlanningPage() {
     if (selectedVehicles.length > 0 && totalWeight > totalVehicleCapacity) {
       warnings.push(`Peso total (${totalWeight.toFixed(0)} kg) excede capacidad combinada de vehículos (${totalVehicleCapacity} kg)`);
     }
+    const selected = availableVehicles.filter(v => selectedVehicles.includes(v.id));
+    for (const order of selectedOrderObjects) {
+      if (selected.length && !selected.some(v => v.capacityM3 >= order.volumeM3)) {
+        warnings.push(`${order.code} requiere ${order.volumeM3} m³; el vehículo de mayor capacidad seleccionado admite ${Math.max(...selected.map(v => v.capacityM3))} m³. El pedido no se divide entre vehículos.`);
+      }
+      if (selected.length && !selected.some(v => v.capacityKg >= order.weightKg)) {
+        warnings.push(`${order.code} requiere ${order.weightKg} kg; ningún vehículo seleccionado puede transportar ese peso.`);
+      }
+    }
     return warnings;
-  }, [selectedOrderObjects, selectedVehicles, vehicles]);
+  }, [selectedOrderObjects, selectedVehicles, vehicles, availableVehicles]);
+
+  const assignmentWarnings = availableDrivers.filter(d => selectedDrivers.includes(d.id) && d.vehicleId && !selectedVehicles.includes(d.vehicleId)).map(d => `${d.name} tiene asignado ${vehicles.find(v => v.id === d.vehicleId)?.code || 'otro vehículo'}. Seleccione su vehículo o cambie la asignación en Conductores.`);
+  const assignedVehicleIds = availableDrivers.filter(d => selectedDrivers.includes(d.id) && d.vehicleId && availableVehicles.some(v => v.id === d.vehicleId)).map(d => d.vehicleId!);
 
   // US-016: Traffic info for selected departure times
   const trafficInfo = useMemo(() => {
@@ -112,6 +126,7 @@ export function PlanningPage() {
   };
 
   const handleGenerate = async () => {
+    setPlanningError('');
     if (selectedOrders.length === 0) { showToast('Seleccione al menos un pedido', 'error'); return; }
     if (selectedDrivers.length === 0) { showToast('Seleccione al menos un conductor', 'error'); return; }
     if (selectedVehicles.length === 0) { showToast('Seleccione al menos un vehículo', 'error'); return; }
@@ -120,9 +135,13 @@ export function PlanningPage() {
       const newRoutes = await generatePlan(date, selectedOrders, selectedDrivers, selectedVehicles);
       setGeneratedRoutes(newRoutes);
       setSelectedOrders([]);
+      setSelectedDrivers([]);
+      setSelectedVehicles([]);
       showToast(`Planificación generada: ${newRoutes.length} ruta(s) con validación de capacidad y horarios`);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Error al generar la planificación', 'error');
+      const message = error instanceof Error ? error.message : 'Error al generar la planificación';
+      setPlanningError(message);
+      showToast(message, 'error');
     }
     setGenerating(false);
   };
@@ -139,13 +158,18 @@ export function PlanningPage() {
           <Sparkles size={20} className="mt-0.5 text-blue-600" />
           <p className="text-sm text-blue-800">
             El motor planifica por ventanas de entrega y prioridad, valida la capacidad y los turnos,
-            y estima distancias geográficas entre paradas. Los tiempos no incluyen tráfico en tiempo real.
+            y estima distancias geográficas desde el origen configurado y entre paradas. Los tiempos no incluyen tráfico en tiempo real.
           </p>
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+        <p>{parameters.depot ? `Salida: ${parameters.depot.name} · ${parameters.depot.returnToStart ? 'Incluye regreso' : 'Termina en la última entrega'}` : 'Falta el punto de inicio: el traslado hasta la primera entrega no se calculará.'}</p>
+        <Button size="sm" variant="outline" onClick={() => navigate('/parameters')}>Configurar punto de inicio</Button>
+      </div>
+
       <div className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-200 bg-white p-4">
-        <Input label="Fecha de planificación" type="date" value={date} onChange={(e) => { setDate(e.target.value); setSelectedOrders([]); setGeneratedRoutes([]); }} />
+        <Input label="Fecha de planificación" type="date" value={date} onChange={(e) => { setDate(e.target.value); setSelectedOrders([]); setSelectedDrivers([]); setSelectedVehicles([]); setGeneratedRoutes([]); setPlanningError(''); }} />
         <div className="flex items-end gap-2 text-sm text-slate-500">
           <Package size={16} /> {pendingOrders.length} pedidos ·
           <Users size={16} /> {availableDrivers.length} conductores ·
@@ -162,10 +186,16 @@ export function PlanningPage() {
         </div>
       </div>
 
+      {planningError && <div role="alert" className="whitespace-pre-line rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{planningError}</div>}
+      {assignmentWarnings.length > 0 && <Card><CardHeader title="Asignación de conductores y vehículos" /><div className="space-y-3 p-4">
+        {assignmentWarnings.map(message => <p key={message} className="text-sm text-amber-900">{message}</p>)}
+        {assignedVehicleIds.length > 0 && <Button variant="outline" onClick={() => { setSelectedVehicles([...new Set(assignedVehicleIds)]); setPlanningError(''); }}>Usar vehículos asignados</Button>}
+      </div></Card>}
+
       {/* US-013: Restriction warnings */}
-      {restrictionWarnings.length > 0 && (
+      {(restrictionWarnings.length > 0 || capacityWarnings.length > 0) && (
         <Card>
-          <CardHeader title="Restricciones detectadas" subtitle="Consideraciones aplicadas en la planificación" />
+          <CardHeader title="Restricciones y capacidad" subtitle="Consideraciones aplicadas en la planificación" />
           <div className="space-y-2 p-5">
             {restrictionWarnings.map((w, i) => (
               <div key={i} className="flex items-center gap-3 rounded-lg bg-amber-50 p-3">
@@ -233,6 +263,7 @@ export function PlanningPage() {
                     <Badge color={priorityConfig[o.priority].color}>{priorityConfig[o.priority].label}</Badge>
                   </div>
                   <p className="truncate text-xs text-slate-500">{o.address.district} · {o.timeWindowStart}-{o.timeWindowEnd}</p>
+                  <p className="text-xs text-slate-600">Carga: {o.weightKg} kg · {o.volumeM3} m³</p>
                   {(o.preferences?.requiresSpecialAttention || o.preferences?.requiresPhoneCoordination || o.preferences?.noLunchHours) && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {o.preferences?.requiresSpecialAttention && (
@@ -270,6 +301,7 @@ export function PlanningPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-slate-900">{d.name}</p>
                   <p className="text-xs text-slate-500">{d.shiftStart} - {d.shiftEnd} · {d.licenseType}</p>
+                  <p className="text-xs text-slate-600">Vehículo asignado: {vehicles.find(v => v.id === d.vehicleId)?.code || 'Sin asignación fija'}</p>
                 </div>
               </label>
             ))}
@@ -293,7 +325,7 @@ export function PlanningPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-slate-900">{v.code}</p>
-                  <p className="text-xs text-slate-500">{v.type} · {v.capacityKg}kg · {v.plate}</p>
+                  <p className="text-xs text-slate-500">{v.type} · {v.capacityKg} kg · {v.capacityM3} m³ · {v.plate}</p>
                 </div>
               </label>
             ))}
@@ -324,9 +356,9 @@ export function PlanningPage() {
                     </p>
                   </div>
                   <div className="flex gap-4 text-sm text-slate-600">
-                    <div className="text-center"><p className="text-xs text-slate-400">Distancia</p><p className="font-medium">{r.totalDistanceKm} km</p></div>
-                    <div className="text-center"><p className="text-xs text-slate-400">Tiempo</p><p className="font-medium">{formatMinutes(r.estimatedTimeMin)}</p></div>
-                    <div className="text-center"><p className="text-xs text-slate-400">CO₂</p><p className="font-medium">{r.emissionsKgCO2} kg</p></div>
+                    <div className="text-center"><p className="text-xs text-slate-400">Distancia</p><p className="font-medium">{hasUncalculatedTravel(r) ? 'Falta origen' : `${r.totalDistanceKm} km`}</p></div>
+                    <div className="text-center"><p className="text-xs text-slate-400">{hasUncalculatedTravel(r) ? 'Atención' : 'Tiempo'}</p><p className="font-medium">{formatMinutes(r.estimatedTimeMin)}</p></div>
+                    <div className="text-center"><p className="text-xs text-slate-400">CO₂</p><p className="font-medium">{hasUncalculatedTravel(r) ? 'Sin calcular' : `${r.emissionsKgCO2} kg`}</p></div>
                   </div>
                   <Button size="sm" variant="outline" icon={<ArrowRight size={14} />} onClick={() => navigate(`/routes/${r.id}`)}>
                     Ver ruta

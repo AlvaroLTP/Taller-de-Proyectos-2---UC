@@ -1,5 +1,9 @@
+import asyncio
+from unittest.mock import AsyncMock
+
 import pytest
 from fastapi import HTTPException
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.pool import NullPool
 
 from app.core import database
@@ -63,3 +67,44 @@ def test_transaction_pooler_avoids_statement_cache_and_name_collisions(monkeypat
     assert (
         args["prepared_statement_name_func"]() != args["prepared_statement_name_func"]()
     )
+
+
+@pytest.mark.parametrize(
+    "sqlstate,expected",
+    [
+        ("42703", "Faltan migraciones"),
+        ("42P01", "Faltan migraciones"),
+        ("08006", "No se pudo conectar"),
+    ],
+)
+def test_database_errors_distinguish_schema_from_connection_without_secrets(
+    monkeypatch, sqlstate, expected
+):
+    class Session:
+        rollback = AsyncMock()
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return False
+
+    session = Session()
+    original = Exception("private-database-value")
+    original.sqlstate = sqlstate
+    error = ProgrammingError(
+        "SELECT private_column", {"password": "private-password"}, original
+    )
+    monkeypatch.setattr(database, "session_factory", lambda: lambda: session)
+
+    async def scenario():
+        dependency = database.get_db()
+        assert await anext(dependency) is session
+        with pytest.raises(HTTPException) as raised:
+            await dependency.athrow(error)
+        assert raised.value.status_code == 503
+        assert expected in raised.value.detail
+        assert "private" not in raised.value.detail
+        session.rollback.assert_awaited_once()
+
+    asyncio.run(scenario())

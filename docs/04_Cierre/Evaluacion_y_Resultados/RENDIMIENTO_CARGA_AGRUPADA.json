@@ -1,0 +1,17 @@
+{
+  "read_only": true,
+  "excludes_http_and_auth": true,
+  "iterations": 3,
+  "legacy_ms": [
+    7279.88,
+    2300.44,
+    2243.64
+  ],
+  "batch_ms": [
+    2015.66,
+    1945.56,
+    1947.04
+  ],
+  "legacy_median_ms": 2300.44,
+  "batch_median_ms": 1947.04
+}

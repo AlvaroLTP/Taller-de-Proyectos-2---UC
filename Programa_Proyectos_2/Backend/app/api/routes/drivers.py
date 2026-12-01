@@ -11,9 +11,21 @@ from app.api.helpers import (
     validated_patch,
 )
 from app.core.database import get_db
-from app.core.security import CurrentUser, get_current_user, require_staff
-from app.models import Driver
-from app.schemas.driver import DriverBase, DriverCreate, DriverResponse, DriverUpdate
+from app.core.security import (
+    CurrentUser,
+    get_current_user,
+    require_admin,
+    require_staff,
+)
+from app.models import Driver, Profile
+from app.schemas.driver import (
+    DriverAccountCreate,
+    DriverBase,
+    DriverCreate,
+    DriverResponse,
+    DriverUpdate,
+)
+from app.services.driver_account_service import provision_account
 
 router = APIRouter(prefix="/api/v1/drivers")
 
@@ -22,7 +34,28 @@ router = APIRouter(prefix="/api/v1/drivers")
 async def list_records(
     user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    return (await db.execute(scoped(Driver, user).order_by(Driver.id))).scalars().all()
+    records = (
+        (await db.execute(scoped(Driver, user).order_by(Driver.id))).scalars().all()
+    )
+    accounts = (
+        dict(
+            (
+                await db.execute(
+                    select(Profile.driver_id, Profile.id).where(
+                        Profile.driver_id.in_([d.id for d in records])
+                    )
+                )
+            ).all()
+        )
+        if records
+        else {}
+    )
+    return [
+        DriverResponse.model_validate(d).model_copy(
+            update={"account_user_id": accounts.get(d.id)}
+        )
+        for d in records
+    ]
 
 
 @router.get("/{id}", response_model=DriverResponse)
@@ -42,9 +75,30 @@ async def create(
 ):
     if data.vehicle_id:
         raise HTTPException(422, "Asigne el vehículo después de crear el conductor")
-    obj = Driver(**data.model_dump())
+    if data.account:
+        await require_admin(user)
+    obj = Driver(**data.model_dump(exclude={"account"}))
     db.add(obj)
+    if data.account:
+        uid = await provision_account(db, obj, data.account)
+        return DriverResponse.model_validate(obj).model_copy(
+            update={"account_user_id": uid}
+        )
     return await save(db, obj)
+
+
+@router.post("/{id}/account", response_model=DriverResponse, status_code=201)
+async def create_account(
+    id: UUID,
+    data: DriverAccountCreate,
+    user: CurrentUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    obj = await get_record(db, Driver, id, user, lock=True)
+    uid = await provision_account(db, obj, data)
+    return DriverResponse.model_validate(obj).model_copy(
+        update={"account_user_id": uid}
+    )
 
 
 @router.put("/{id}", response_model=DriverResponse)
@@ -116,7 +170,7 @@ async def assign_vehicle(
     active = (
         await db.execute(
             select(Route.id).where(
-                Route.status.notin_(["finished", "with_incidents"]),
+                Route.status.notin_(["finished", "with_incidents", "cancelled"]),
                 or_(
                     Route.driver_id.in_(affected_drivers),
                     Route.vehicle_id.in_(affected_vehicles),

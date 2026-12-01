@@ -98,3 +98,56 @@ def test_incompatible_vehicle_assignment():
     ctx = context()
     ctx["drivers"][0].vehicle_id = uuid4()
     assert plan(ctx).metrics["errors"]
+
+
+def test_chooses_large_compatible_vehicle_instead_of_first_small_vehicle():
+    ctx = context()
+    ctx["orders"][0].volume_m3 = 10
+    small = ctx["vehicles"][0]
+    small.capacity_m3 = 8.5
+    large = Item(**vars(small))
+    large.id, large.capacity_m3 = uuid4(), 20
+    ctx["vehicles"].append(large)
+    result = plan(ctx)
+    assert not result.metrics["errors"]
+    assert result.routes[0]["vehicle_id"] == large.id
+
+
+def test_origin_leg_and_optional_return_are_included():
+    from app.services.optimization_service import distance
+
+    origin = {"name": "Origen exclusivo de ensayo", "lat": -12.06, "lng": -77.08}
+    ctx = context(depot=origin)
+    ctx["drivers"][0].shift_start = "09:00"
+    outbound = plan(ctx).routes[0]
+    expected = distance(ctx["parameters"].depot, ctx["orders"][0])
+    assert outbound["total_distance_km"] == round(expected, 3) > 0
+    assert outbound["estimated_time_min"] > 10
+    assert outbound["emissions_kg_co2"] == round(round(expected, 3) * 0.2, 3)
+    ctx["parameters"].depot.return_to_start = True
+    returned = plan(ctx).routes[0]
+    assert returned["total_distance_km"] == round(expected * 2, 3)
+    assert returned["estimated_time_min"] == 2 * (outbound["estimated_time_min"] - 10) + 10
+
+
+@pytest.mark.parametrize("limit", ["distance", "shift", "operation", "delivery_window"])
+def test_origin_and_return_respect_route_constraints(limit):
+    ctx = context(depot={"name": "Ensayo", "lat": -12.06, "lng": -77.08, "return_to_start": True})
+    ctx["drivers"][0].shift_start = "09:00"
+    if limit == "distance":
+        ctx["parameters"].max_distance_km = 8  # outbound fits, return does not
+    elif limit == "shift":
+        ctx["drivers"][0].shift_end = "09:30"
+    elif limit == "operation":
+        ctx["parameters"].max_operation_time_h = 0.5
+    else:
+        ctx["orders"][0].time_window_end = "09:15"
+    assert plan(ctx).routes == []
+    assert plan(ctx).metrics["errors"]
+
+
+def test_return_does_not_need_to_fit_delivery_window():
+    ctx = context(depot={"name": "Ensayo", "lat": -12.06, "lng": -77.08, "return_to_start": True})
+    ctx["drivers"][0].shift_start = "09:00"
+    ctx["orders"][0].time_window_end = "09:30"
+    assert plan(ctx).routes[0]["estimated_arrival_time"] > "09:30"

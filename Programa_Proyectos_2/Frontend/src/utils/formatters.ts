@@ -4,7 +4,12 @@ import type {
   OrderStatus,
   RouteStatus,
   FuelType,
+  Route,
 } from '@/types';
+
+export function hasUncalculatedTravel(route: Pick<Route, 'distanceMethod' | 'stops' | 'totalDistanceKm'>): boolean {
+  return route.distanceMethod === 'geographic_estimate_between_stops_v1' && route.stops.length === 1 && route.totalDistanceKm === 0;
+}
 
 export const vehicleStatusConfig: Record<VehicleStatus, { label: string; color: string }> = {
   available: { label: 'Disponible', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
@@ -30,6 +35,7 @@ export const orderStatusConfig: Record<OrderStatus, { label: string; color: stri
 };
 
 export const routeStatusConfig: Record<RouteStatus, { label: string; color: string }> = {
+  cancelled: { label: 'Cancelada', color: 'bg-slate-100 text-slate-600 border-slate-200' },
   pending: { label: 'Pendiente', color: 'bg-amber-100 text-amber-700 border-amber-200' },
   preparing: { label: 'Preparando', color: 'bg-sky-100 text-sky-700 border-sky-200' },
   in_route: { label: 'En ruta', color: 'bg-blue-100 text-blue-700 border-blue-200' },

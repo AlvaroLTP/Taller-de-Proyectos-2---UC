@@ -1,0 +1,43 @@
+{
+  "read_only": true,
+  "postgresql_batch_matches_scoped_reads": true,
+  "checks": [
+    {
+      "role": "admin",
+      "all_resources_equal": true,
+      "counts": {
+        "vehicles": 20,
+        "drivers": 3,
+        "clients": 20,
+        "orders": 2,
+        "routes": 4,
+        "notifications": 0
+      }
+    },
+    {
+      "role": "operator",
+      "all_resources_equal": true,
+      "counts": {
+        "vehicles": 20,
+        "drivers": 3,
+        "clients": 20,
+        "orders": 2,
+        "routes": 4,
+        "notifications": 0
+      }
+    },
+    {
+      "role": "driver",
+      "all_resources_equal": true,
+      "counts": {
+        "vehicles": 1,
+        "drivers": 1,
+        "clients": 1,
+        "orders": 1,
+        "routes": 2,
+        "notifications": 0
+      }
+    }
+  ],
+  "remote_authentication_tested": false
+}

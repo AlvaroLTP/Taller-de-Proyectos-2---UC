@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { DataTable } from '@/components/ui/DataTable';
 import { Input, Select } from '@/components/ui/Form';
 import { driverStatusConfig } from '@/utils/formatters';
-import { Plus, Eye, Edit, Truck, ToggleLeft, ToggleRight, Phone, Trash2 } from 'lucide-react';
+import { Plus, Eye, Edit, Truck, ToggleLeft, ToggleRight, Phone, Trash2, UserPlus } from 'lucide-react';
 
 const emptyForm: Omit<Driver, 'id'> = {
   name: '', dni: '', phone: '', license: '', licenseType: 'B-II',
@@ -17,7 +17,7 @@ const emptyForm: Omit<Driver, 'id'> = {
 };
 
 export function DriversPage() {
-  const { drivers, vehicles, addDriver, updateDriver, toggleDriverAvailability, assignVehicleToDriver, deleteDriver } = useApp();
+  const { currentUser, drivers, vehicles, addDriver, createDriverAccount, updateDriver, toggleDriverAvailability, assignVehicleToDriver, deleteDriver } = useApp();
   const { toast, showToast } = useToast();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -29,6 +29,21 @@ export function DriversPage() {
   const [assignModalDriver, setAssignModalDriver] = useState<Driver | null>(null);
   const [assignVehicleId, setAssignVehicleId] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Driver | null>(null);
+  const [createLogin, setCreateLogin] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [accountDriver, setAccountDriver] = useState<Driver | null>(null);
+  const isAdmin = currentUser?.role === 'admin';
+  const clearCredentials = () => { setEmail(''); setPassword(''); setConfirmation(''); };
+  const validateCredentials = () => {
+    const e: Record<string, string> = {};
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Ingrese un correo válido';
+    if (password.length < 8 || password.length > 128) e.password = 'Use entre 8 y 128 caracteres';
+    if (password !== confirmation) e.confirmation = 'Las contraseñas no coinciden';
+    return e;
+  };
 
   const filtered = useMemo(() => {
     return drivers.filter((d) => {
@@ -42,6 +57,8 @@ export function DriversPage() {
   }, [drivers, search, statusFilter]);
 
   const openCreate = () => {
+    clearCredentials();
+    setCreateLogin(true);
     setForm(emptyForm);
     setEditDriver(null);
     setErrors({});
@@ -49,6 +66,7 @@ export function DriversPage() {
   };
 
   const openEdit = (d: Driver) => {
+    clearCredentials();
     setForm({ ...d });
     setEditDriver(d);
     setErrors({});
@@ -63,12 +81,14 @@ export function DriversPage() {
     if (form.dni && form.dni.length !== 8) e.dni = 'El DNI debe tener 8 dígitos';
     if (!form.phone.trim()) e.phone = 'El teléfono es obligatorio';
     if (!form.license.trim()) e.license = 'La licencia es obligatoria';
+    if (!editDriver && isAdmin && createLogin) Object.assign(e, validateCredentials());
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
   const handleSubmit = async () => {
-    if (!validate()) return;
+    if (saving || !validate()) return;
+    setSaving(true);
     const initials = form.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
     const data = { ...form, avatarInitials: initials || 'XX' };
     try {
@@ -76,13 +96,40 @@ export function DriversPage() {
         await updateDriver(editDriver.id, data);
         showToast('Conductor actualizado correctamente');
       } else {
-        await addDriver(data);
-        showToast('Conductor registrado correctamente');
+        const account = isAdmin && createLogin ? { email: email.trim(), password } : undefined;
+        await addDriver(data, account);
+        showToast(account ? 'Conductor y cuenta de chofer creados correctamente' : 'Conductor registrado correctamente');
       }
+      clearCredentials();
       setModalOpen(false);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Error al guardar el conductor', 'error');
+    } finally {
+      setSaving(false);
     }
+  };
+
+  const accountFields = <div className="grid gap-4 sm:grid-cols-2">
+    <Input label="Correo de acceso *" type="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} error={errors.email} />
+    <Input label="Contraseña de acceso *" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} error={errors.password} />
+    <Input label="Confirmar contraseña *" type="password" autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)} error={errors.confirmation} />
+    <p className="text-sm text-slate-500">La cuenta tendrá rol de chofer y acceso a sus propias entregas. Contraseña de al menos 8 caracteres.</p>
+  </div>;
+
+  const handleCreateAccount = async () => {
+    if (!accountDriver || saving) return;
+    const e = validateCredentials();
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setSaving(true);
+    try {
+      await createDriverAccount(accountDriver.id, { email: email.trim(), password });
+      clearCredentials();
+      setAccountDriver(null);
+      showToast('Cuenta de chofer creada correctamente');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'No se pudo crear la cuenta', 'error');
+    } finally { setSaving(false); }
   };
 
   const handleAssign = async () => {
@@ -146,8 +193,10 @@ export function DriversPage() {
             { key: 'vehicleId', label: 'Vehículo', render: (d) => vehicles.find((v) => v.id === d.vehicleId)?.code || 'Sin asignar' },
             { key: 'shift', label: 'Horario', render: (d) => `${d.shiftStart} - ${d.shiftEnd}` },
             { key: 'status', label: 'Estado', render: (d) => <Badge color={driverStatusConfig[d.status].color}>{driverStatusConfig[d.status].label}</Badge> },
+            { key: 'account', label: 'Acceso', render: (d) => d.accountUserId ? 'Cuenta vinculada' : 'Sin cuenta' },
             { key: 'actions', label: '', render: (d) => (
               <div className="flex items-center gap-1">
+                {isAdmin && !d.accountUserId && <button title="Crear cuenta de acceso" onClick={e => { e.stopPropagation(); clearCredentials(); setErrors({}); setAccountDriver(d); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600"><UserPlus size={16} /></button>}
                 <button onClick={(e) => { e.stopPropagation(); setViewDriver(d); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Ver">
                   <Eye size={16} />
                 </button>
@@ -207,7 +256,7 @@ export function DriversPage() {
       )}
 
       {/* Create/Edit Modal */}
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editDriver ? 'Editar conductor' : 'Nuevo conductor'} size="xl">
+      <Modal isOpen={modalOpen} onClose={() => { if (!saving) { setModalOpen(false); clearCredentials(); } }} title={editDriver ? 'Editar conductor' : 'Nuevo conductor'} size="xl">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <Input label="Nombre completo *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} placeholder="Carlos Mendoza" />
@@ -227,13 +276,28 @@ export function DriversPage() {
             <Input label="Hora de inicio" type="time" value={form.shiftStart} onChange={(e) => setForm({ ...form, shiftStart: e.target.value })} />
             <Input label="Hora de fin" type="time" value={form.shiftEnd} onChange={(e) => setForm({ ...form, shiftEnd: e.target.value })} />
           </div>
+          {!editDriver && isAdmin && <div className="space-y-4 rounded-lg border border-blue-100 bg-blue-50 p-4">
+            <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={createLogin} disabled={saving} onChange={e => { setCreateLogin(e.target.checked); clearCredentials(); }} />Crear cuenta de acceso del chofer</label>
+            {createLogin && accountFields}
+          </div>}
           <div className="flex items-center gap-2">
             <input type="checkbox" id="driver-available" checked={form.available} onChange={(e) => setForm({ ...form, available: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
             <label htmlFor="driver-available" className="text-sm text-slate-700">Disponible para asignación</label>
           </div>
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSubmit}>{editDriver ? 'Guardar cambios' : 'Registrar conductor'}</Button>
+            <Button variant="outline" disabled={saving} onClick={() => { setModalOpen(false); clearCredentials(); }}>Cancelar</Button>
+            <Button disabled={saving} onClick={handleSubmit}>{saving ? 'Guardando...' : editDriver ? 'Guardar cambios' : 'Registrar conductor'}</Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal isOpen={!!accountDriver} onClose={() => { if (!saving) { setAccountDriver(null); clearCredentials(); } }} title="Crear cuenta del conductor" size="lg">
+        <div className="space-y-4">
+          <p className="text-sm">Conductor: <strong>{accountDriver?.name}</strong></p>
+          {accountFields}
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" disabled={saving} onClick={() => { setAccountDriver(null); clearCredentials(); }}>Cancelar</Button>
+            <Button disabled={saving} onClick={handleCreateAccount}>{saving ? 'Creando...' : 'Crear cuenta de chofer'}</Button>
           </div>
         </div>
       </Modal>

@@ -10,6 +10,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    Uuid,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
@@ -69,7 +70,10 @@ class Order(Base):
     no_lunch_hours = Column(Boolean, nullable=False, default=False)
     requires_phone_coordination = Column(Boolean, nullable=False, default=False)
     pref_observations = Column(String, nullable=True, default="")
-    route_id = Column(String, nullable=True)
+    # The API keeps canonical UUID strings; SQL now enforces the relationship.
+    route_id = Column(
+        Uuid(as_uuid=False), ForeignKey("routes.id", ondelete="RESTRICT"), nullable=True
+    )
     delivery_order = Column(Integer, nullable=True)
     driver_id = Column(
         UUID(as_uuid=True), ForeignKey("drivers.id", ondelete="RESTRICT"), nullable=True

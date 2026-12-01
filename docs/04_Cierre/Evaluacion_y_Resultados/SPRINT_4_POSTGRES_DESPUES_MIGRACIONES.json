@@ -1,0 +1,332 @@
+{
+  "connected": true,
+  "tables": [
+    "clients",
+    "drivers",
+    "notifications",
+    "orders",
+    "parameters",
+    "profiles",
+    "route_revisions",
+    "routes",
+    "sustainability_settings",
+    "vehicles"
+  ],
+  "extensions": [
+    "pg_stat_statements",
+    "pgcrypto",
+    "plpgsql",
+    "supabase_vault",
+    "uuid-ossp"
+  ],
+  "routes_columns": [
+    "code",
+    "completed_deliveries",
+    "created_at",
+    "date",
+    "departure_time",
+    "driver_id",
+    "emissions_kg_co2",
+    "environmental_basis",
+    "estimated_arrival_time",
+    "estimated_time_min",
+    "id",
+    "requires_reoptimization",
+    "status",
+    "stops",
+    "total_deliveries",
+    "total_distance_km",
+    "vehicle_id",
+    "version"
+  ],
+  "permissions": [
+    {
+      "table_name": "clients",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "drivers",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "notifications",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "orders",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "parameters",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "profiles",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "route_revisions",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "routes",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "sustainability_settings",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    },
+    {
+      "table_name": "vehicles",
+      "rls": true,
+      "anon_read": false,
+      "authenticated_write": false
+    }
+  ],
+  "constraints": [
+    {
+      "table_name": "clients",
+      "conname": "client_coordinates",
+      "convalidated": true
+    },
+    {
+      "table_name": "clients",
+      "conname": "client_priority",
+      "convalidated": true
+    },
+    {
+      "table_name": "clients",
+      "conname": "clients_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "drivers",
+      "conname": "driver_shift",
+      "convalidated": true
+    },
+    {
+      "table_name": "drivers",
+      "conname": "driver_status",
+      "convalidated": true
+    },
+    {
+      "table_name": "drivers",
+      "conname": "drivers_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "drivers",
+      "conname": "drivers_vehicle_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "notifications",
+      "conname": "notifications_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "order_coordinates",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "order_load",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "order_status",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "order_window",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "orders_client_id_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "orders_driver_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "orders_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "orders",
+      "conname": "orders_route_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "parameters",
+      "conname": "parameter_limits",
+      "convalidated": true
+    },
+    {
+      "table_name": "parameters",
+      "conname": "parameters_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_driver_id_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_id_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_role_check",
+      "convalidated": true
+    },
+    {
+      "table_name": "route_revisions",
+      "conname": "route_revisions_elapsed_ms_check",
+      "convalidated": true
+    },
+    {
+      "table_name": "route_revisions",
+      "conname": "route_revisions_outcome_check",
+      "convalidated": true
+    },
+    {
+      "table_name": "route_revisions",
+      "conname": "route_revisions_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "route_revisions",
+      "conname": "route_revisions_route_id_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "routes",
+      "conname": "route_metrics",
+      "convalidated": true
+    },
+    {
+      "table_name": "routes",
+      "conname": "route_status",
+      "convalidated": true
+    },
+    {
+      "table_name": "routes",
+      "conname": "routes_driver_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "routes",
+      "conname": "routes_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "routes",
+      "conname": "routes_vehicle_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "routes",
+      "conname": "routes_version_check",
+      "convalidated": true
+    },
+    {
+      "table_name": "sustainability_settings",
+      "conname": "sustainability_settings_id_check",
+      "convalidated": true
+    },
+    {
+      "table_name": "sustainability_settings",
+      "conname": "sustainability_settings_pkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "vehicles",
+      "conname": "vehicle_capacity",
+      "convalidated": true
+    },
+    {
+      "table_name": "vehicles",
+      "conname": "vehicle_consumption",
+      "convalidated": true
+    },
+    {
+      "table_name": "vehicles",
+      "conname": "vehicle_status",
+      "convalidated": true
+    },
+    {
+      "table_name": "vehicles",
+      "conname": "vehicles_driver_fkey",
+      "convalidated": true
+    },
+    {
+      "table_name": "vehicles",
+      "conname": "vehicles_pkey",
+      "convalidated": true
+    }
+  ],
+  "policies": [
+    {
+      "tablename": "profiles",
+      "policyname": "select_own_profile",
+      "roles": [
+        "authenticated"
+      ],
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = id)",
+      "with_check": null
+    }
+  ],
+  "duplicate_groups": {
+    "vehicles.code": 0,
+    "vehicles.plate": 0,
+    "vehicles.driver_id": 0,
+    "drivers.dni": 0,
+    "drivers.license": 0,
+    "drivers.vehicle_id": 0,
+    "orders.code": 0,
+    "routes.code": 0
+  },
+  "orphaned_assignments": {
+    "routes.driver_id": 0,
+    "routes.vehicle_id": 0,
+    "orders.client_id": 0,
+    "orders.driver_id": 0,
+    "vehicles.driver_id": 0,
+    "drivers.vehicle_id": 0,
+    "orders.route_id": 0
+  }
+}

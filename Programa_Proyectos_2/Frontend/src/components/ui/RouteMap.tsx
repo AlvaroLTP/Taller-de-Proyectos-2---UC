@@ -1,4 +1,4 @@
-import type { RouteStop } from '@/types';
+import type { Depot, RouteStop } from '@/types';
 import { MapPin, Truck } from 'lucide-react';
 
 interface RouteMapProps {
@@ -6,9 +6,11 @@ interface RouteMapProps {
   driverName?: string;
   vehicleCode?: string;
   totalDistance?: number;
+  originMissing?: boolean;
+  depot?: Depot | null;
 }
 
-export function RouteMap({ stops, driverName, vehicleCode, totalDistance }: RouteMapProps) {
+export function RouteMap({ stops, driverName, vehicleCode, totalDistance, originMissing = false, depot }: RouteMapProps) {
   if (stops.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-400">
@@ -17,10 +19,11 @@ export function RouteMap({ stops, driverName, vehicleCode, totalDistance }: Rout
     );
   }
 
-  const minLat = Math.min(...stops.map((s) => s.lat));
-  const maxLat = Math.max(...stops.map((s) => s.lat));
-  const minLng = Math.min(...stops.map((s) => s.lng));
-  const maxLng = Math.max(...stops.map((s) => s.lng));
+  const points = depot ? [depot, ...stops] : stops;
+  const minLat = Math.min(...points.map((s) => s.lat));
+  const maxLat = Math.max(...points.map((s) => s.lat));
+  const minLng = Math.min(...points.map((s) => s.lng));
+  const maxLng = Math.max(...points.map((s) => s.lng));
 
   const padLat = (maxLat - minLat) * 0.15 || 0.01;
   const padLng = (maxLng - minLng) * 0.15 || 0.01;
@@ -42,12 +45,14 @@ export function RouteMap({ stops, driverName, vehicleCode, totalDistance }: Rout
     return { x, y };
   };
 
-  const depot = { lat: (minLat + maxLat) / 2 - padLat * 0.5, lng: minLng - padLng * 0.3 };
-  const depotPos = project(depot.lat, depot.lng);
-
   const stopPositions = stops.map((s) => ({ ...s, pos: project(s.lat, s.lng) }));
 
-  const pathPoints = [depotPos, ...stopPositions.map((s) => s.pos), depotPos];
+  const pathPoints = stopPositions.map((s) => s.pos);
+  const originPosition = depot ? project(depot.lat, depot.lng) : null;
+  if (originPosition) {
+    pathPoints.unshift(originPosition);
+    if (depot?.returnToStart) pathPoints.push(originPosition);
+  }
   const pathD = pathPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
 
   return (
@@ -71,9 +76,10 @@ export function RouteMap({ stops, driverName, vehicleCode, totalDistance }: Rout
             Distancia total: {totalDistance} km
           </span>
         )}
+        {originMissing && <span className="text-xs font-medium text-amber-800">Trayecto pendiente: falta el origen</span>}
       </div>
       <div className="relative bg-gradient-to-br from-slate-50 to-slate-100">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ minHeight: '300px' }}>
+        <svg role="img" aria-label={depot ? `Recorrido geográfico desde ${depot.name}, sin carreteras` : 'Esquema geográfico de paradas, sin carreteras ni depósito'} viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ minHeight: '300px' }}>
           {/* Grid lines */}
           {[0.25, 0.5, 0.75].map((f) => (
             <g key={f}>
@@ -92,18 +98,10 @@ export function RouteMap({ stops, driverName, vehicleCode, totalDistance }: Rout
             opacity={0.7}
           />
 
-          {/* Depot */}
-          <g>
-            <circle cx={depotPos.x} cy={depotPos.y} r={12} fill="#1e293b" />
-            <circle cx={depotPos.x} cy={depotPos.y} r={6} fill="#475569" />
-            <text x={depotPos.x} y={depotPos.y + 1} textAnchor="middle" fontSize={9} fill="white" fontWeight="bold">
-              D
-            </text>
-            <text x={depotPos.x} y={depotPos.y - 18} textAnchor="middle" fontSize={10} fill="#1e293b" fontWeight="600">
-              Depósito
-            </text>
-          </g>
-
+          {originPosition && depot && <g data-testid="route-origin" data-lat={depot.lat} data-lng={depot.lng}>
+            <rect x={originPosition.x - 9} y={originPosition.y - 9} width={18} height={18} rx={3} fill="#1e293b" />
+            <text x={originPosition.x} y={originPosition.y - 18} textAnchor="middle" fontSize={10} fill="#1e293b">{depot.name}</text>
+          </g>}
           {/* Stops */}
           {stopPositions.map((s, i) => {
             const isCompleted = s.status === 'delivered';
@@ -111,7 +109,7 @@ export function RouteMap({ stops, driverName, vehicleCode, totalDistance }: Rout
             const isCurrent = s.status === 'in_route';
             const fill = isCompleted ? '#10b981' : isIncident ? '#ef4444' : isCurrent ? '#3b82f6' : '#f59e0b';
             return (
-              <g key={i}>
+              <g key={s.orderId} data-order-id={s.orderId} data-lat={s.lat} data-lng={s.lng}>
                 <circle cx={s.pos.x} cy={s.pos.y} r={14} fill="white" stroke={fill} strokeWidth={2.5} />
                 <circle cx={s.pos.x} cy={s.pos.y} r={8} fill={fill} />
                 <text x={s.pos.x} y={s.pos.y + 1} textAnchor="middle" fontSize={8} fill="white" fontWeight="bold">
@@ -137,8 +135,6 @@ export function RouteMap({ stops, driverName, vehicleCode, totalDistance }: Rout
             <text x={28} y={59} fontSize={10} fill="#475569">Pendiente</text>
             <circle cx={90} cy={20} r={6} fill="#ef4444" />
             <text x={103} y={23} fontSize={10} fill="#475569">Incidencia</text>
-            <circle cx={90} cy={38} r={6} fill="#1e293b" />
-            <text x={103} y={41} fontSize={10} fill="#475569">Depósito</text>
           </g>
         </svg>
       </div>

@@ -2,6 +2,7 @@ import uuid
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     Column,
     DateTime,
@@ -24,7 +25,7 @@ class Route(Base):
             name="route_metrics",
         ),
         CheckConstraint(
-            "status IN ('pending','preparing','in_route','finished','with_incidents')",
+            "status IN ('pending','preparing','in_route','finished','with_incidents','cancelled')",
             name="route_status",
         ),
     )
@@ -51,6 +52,11 @@ class Route(Base):
     total_deliveries = Column(Integer, nullable=False, default=0)
     stops = Column(
         JSON().with_variant(JSONB(), "postgresql"), nullable=False, default=list
+    )
+    version = Column(Integer, nullable=False, default=1)
+    requires_reoptimization = Column(Boolean, nullable=False, default=False)
+    environmental_basis = Column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
     )
     created_at = Column(
         DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")
