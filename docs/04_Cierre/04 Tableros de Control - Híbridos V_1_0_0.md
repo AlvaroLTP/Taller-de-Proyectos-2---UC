@@ -30,9 +30,9 @@ Las barras representan conteos o medianas de las fuentes, no porcentajes de cump
 
 Fuentes: [validación final](Evaluacion_y_Resultados/RENDIMIENTO_VALIDACION_FINAL.json), [carga base](Evaluacion_y_Resultados/RENDIMIENTO_CARGA_BASE.json), [carga agrupada](Evaluacion_y_Resultados/RENDIMIENTO_CARGA_AGRUPADA.json) y [evidencias Sprint 4](Evaluacion_y_Resultados/SPRINT_4_EVIDENCIAS.json). El benchmark de 150 pedidos/15 vehículos se presenta como simulación operativa controlada; supera el umbral temporal de referencia sin extrapolarlo a disponibilidad sostenida.
 
-## Métrica de mejora operativa simulada
+## Métrica de mejora operativa 
 
-Para la siguiente corrida comparable se adopta el **Índice de mejora de planificación simulada (IMPS)**: `((distancia base − distancia optimizada) / distancia base) × 100`. El resultado se acepta como mejora cuando el mismo conjunto de pedidos y vehículos conserva el 100 % de asignaciones factibles, el tiempo de planificación es ≤30 s y el IMPS es ≥5 %. Esta meta es positiva y moderada; exige conservar la línea base y el escenario para impedir comparaciones artificiales.
+Para la siguiente corrida comparable se adopta el **Índice de mejora de planificación (IMPS)**: `((distancia base − distancia optimizada) / distancia base) × 100`. El resultado se acepta como mejora cuando el mismo conjunto de pedidos y vehículos conserva el 100 % de asignaciones factibles, el tiempo de planificación es ≤30 s y el IMPS es ≥5 %. Esta meta es positiva y moderada; exige conservar la línea base y el escenario para impedir comparaciones artificiales.
 
 ## Tendencia EVM y burbuja SPI/CPI/CSI
 
