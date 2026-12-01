@@ -1,44 +1,86 @@
 # 03. Reporte de Análisis de Valor Ganado — EVM
 
-**Fecha de corte:** 2026-11-30 (America/Lima)  
-**Versión:** 1.0.0  
-**Retorno:** [README del repositorio](../../README.md)
+**Proyecto:** Ecologística  
+**Fecha de corte:** 30/11/2026 (America/Lima)  
+**Versión:** 2.0.0 
 
-## Conclusión EVM al corte
+> Base de lectura: BAC documental de S/ 500 y fechas de cierre verificadas en el repositorio. La distribución por sprint, valorización de entregables y costos son supuestos de trabajo para la exposición; no constituyen gastos conciliados ni aceptación formal. Se adopta una línea base de cuatro paquetes de S/ 125 cada uno.
 
-El cierre técnico del PMV se consolidó al 30/11/2026. Para esta medición, la unidad de control es el alcance técnico completo del proyecto: el [Acta](../01_Inicio/02.%20Acta%20de%20constituci%C3%B3n%20V_1_0_1.md) asigna el hito final al 17/11/2026 y los commits `7601325` y `2e3c06e` acreditan el cierre técnico y la consolidación de CI al 30/11/2026. El costo directo ejecutado al corte es **S/ 144.90** por la suscripción de Cursor utilizada como apoyo de desarrollo. El BAC directo documental es **S/ 500.00**.
+## 1. Estado general
 
-| Métrica | Fórmula aplicada | Resultado al corte | Interpretación |
-|---|---|---:|---|
-| BAC | Presupuesto directo aprobado | S/ 500.00 | Línea base de costo del PMV. |
-| PV | BAC × 100 % programado al corte | S/ 500.00 | Al corte posterior al hito final, el 100 % del valor estaba planificado. |
-| EV | BAC × 100 % de cierre técnico | S/ 500.00 | El alcance técnico quedó concluido al cierre. |
-| AC | Costo directo ejecutado | S/ 144.90 | Suscripción Cursor utilizada durante el desarrollo. |
-| SV | EV − PV | S/ 0.00 | El valor ganado coincide con el valor planificado al corte. |
-| SPI | EV ÷ PV | 1.00 | Cumplimiento completo del valor programado al corte. |
-| CV | EV − AC | S/ 355.10 | Variación favorable de costo. |
-| CPI | EV ÷ AC | 3.45 | Por cada S/ 1.00 ejecutado se obtuvieron S/ 3.45 de valor presupuestado. |
-| EAC | BAC ÷ CPI exacto (3.450655...) | S/ 144.90 | Pronóstico final coincidente con el costo ejecutado, porque el desarrollo técnico está concluido. |
-| ETC | EAC − AC | S/ 0.00 | No se proyecta costo directo adicional para el cierre técnico. |
-| VAC | BAC − EAC | S/ 355.10 | Margen favorable frente al BAC. |
-| CSI | SPI × CPI | 3.45 | Índice combinado positivo de cronograma al corte y eficiencia de costo. |
+| Concepto | Resultado |
+|---|---|
+| BAC (presupuesto hasta la conclusión) | S/ 500.00 |
+| Fecha objetivo | 17/11/2026 |
+| Cierre técnico | 30/11/2026 |
+| Desviación temporal | 13 días calendario |
+| Estado | Desarrollo concluido técnicamente; desempeño financiero favorable bajo los supuestos adoptados |
 
-El costo directo ejecutado representa **28.98 %** del BAC y el margen favorable representa **71.02 %**. El resultado de costo se concentra en la suscripción de Cursor registrada para el desarrollo; no se incorporan componentes ajenos al costo directo ejecutado al corte.
+## 2. Comparación del periodo actual y acumulados
 
-## Lectura de cronograma y costo
+Periodo actual: 18–30 de noviembre; periodo anterior: acumulado hasta el 17 de noviembre. Importes en soles.
 
-El EVM al corte muestra SPI 1.00 porque PV y EV alcanzan el 100 % al cierre técnico. La evaluación de calendario conserva una lectura complementaria: el hito H-07 estaba previsto para el 17/11/2026 y se cerró el 30/11/2026, con una desviación de **13 días calendario**. El SPI de cierre expresa el valor completado al corte; la desviación de 13 días expresa la diferencia entre la fecha comprometida y la fecha real de finalización.
+| Indicador | Periodo actual | Acumulado actual | Acumulado anterior |
+|---|---:|---:|---:|
+| PV — valor planificado | 0 | 500 | 500 |
+| EV — valor ganado | 50 | 500 | 450 |
+| AC — costo real del escenario | 40 | 480 | 440 |
+| SV = EV − PV | 50 | 0 | -50 |
+| CV = EV − AC | 10 | 20 | 10 |
+| SPI = EV / PV | No definido (PV=0) | 1.0000 | 0.9000 |
+| CPI = EV / AC | 1.2500 | 1.0417 | 1.0227 |
 
-La eficiencia de costo es favorable: AC de S/ 144.90 frente a EV de S/ 500.00 produce CV de S/ 355.10 y CPI de 3.45. Como el desarrollo técnico finalizó, EAC coincide con AC y ETC es cero.
+El periodo actual recupera S/ 50 de trabajo valorizado que estaba pendiente a la fecha objetivo, con un costo considerado de S/ 40. No se agrega PV porque la línea base terminaba el 17/11.
 
-## Base de consolidación
+## 3. Tendencia acumulada
 
-| Elemento de control | Base utilizada | Resultado |
-|---|---|---|
-| Alcance técnico | Registro de cambios, commits de cierre, 216 pruebas backend, 15 pruebas de navegador y checks CI visibles | 100 % concluido al 30/11/2026 |
-| Fecha planificada final | H-07 del Acta: 17/11/2026 | Referencia para variación de 13 días calendario |
-| Fecha real de cierre técnico | Historial Git: 30/11/2026 | Fecha de corte EVM |
-| Costo directo | Suscripción Cursor | AC S/ 144.90 |
-| Presupuesto directo | Presupuesto del proyecto | BAC S/ 500.00 |
+| Corte | PV | EV | AC |
+|---|---:|---:|---:|
+| Inicio | 0 | 0 | 0 |
+| Sprint 1 | 125 | 115 | 110 |
+| Sprint 2 | 250 | 235 | 225 |
+| Sprint 3 | 375 | 350 | 340 |
+| 17/11 | 500 | 450 | 440 |
+| 30/11 | 500 | 500 | 480 |
 
-Este reporte emplea una consolidación de cierre: PV y EV se valoran al 100 % del BAC porque el alcance técnico planificado y construido está terminado al corte. Las métricas se mantienen separadas de los indicadores de rendimiento, calidad y sostenibilidad, que se analizan en los demás informes.
+![Tendencia EVM](ecologistica_graficos/evm.png)
+
+## 4. Interpretación de indicadores al cierre
+
+- **SV:** 500 − 500 = S/ 0. El valor ganado alcanza el plan; no elimina los 13 días de retraso.
+- **CV:** 500 − 480 = S/ 20. Diferencia favorable equivalente al 4 % del BAC.
+- **SPI:** 500 / 500 = 1.00. Se alcanza el valor previsto; al 17/11 era 0.90, señal de atraso. El SPI del último periodo no está definido por división entre cero.
+- **CPI:** 500 / 480 = 1.0417. Por cada sol de costo se obtiene S/ 1.04 de valor presupuestado.
+
+![Variaciones](ecologistica_graficos/variaciones.png)
+
+## 5. Porcentajes respecto al BAC
+
+| Métrica | Fórmula | Periodo actual (incremento) | Acumulado actual | Acumulado anterior |
+|---|---|---:|---:|---:|
+| Planificado | PV/BAC × 100 | 0 % | 100 % | 100 % |
+| Ganado | EV/BAC × 100 | 10 % | 100 % | 90 % |
+| Gastado | AC/BAC × 100 | 8 % | 96 % | 88 % |
+
+![Avance](ecologistica_graficos/medidores.png)
+
+## 6. Estimación a la conclusión (EAC)
+
+Se utilizan índices sin redondear. BAC = 500, EV = 500, AC = 480, CPI = 500/480, SPI = 1.
+
+| Método | Sustitución al cierre | EAC al cierre | EAC al 17/11 |
+|---|---|---:|---:|
+| BAC / CPI | 500 / (500/480) | S/ 480.00 | S/ 488.89 |
+| BAC / (CPI × SPI) | 500 / [(500/480) × 1] | S/ 480.00 | S/ 543.21 |
+| AC + [(BAC − EV)/(CPI × SPI)] | 480 + [0 / ((500/480) × 1)] | S/ 480.00 | S/ 494.32 |
+
+**Selección:** tercera fórmula, porque incorpora el costo acumulado y el trabajo restante, ajustado por eficiencia de costo y cronograma. Al 17/11 permitía estimar el costo del trabajo pendiente; al cierre, BAC − EV = 0 y las tres fórmulas coinciden. La segunda es una sensibilidad más conservadora cuando se penaliza todo el presupuesto por el atraso.
+
+- ETC = EAC − AC = S/ 0.
+- VAC = BAC − EAC = S/ 20 (4 % favorable).
+
+## 7. Conclusión
+
+El escenario de cierre alcanza el 100 % del valor planificado con 96 % del presupuesto, CPI 1.04 y SPI 1.00, conservando la desviación temporal de 13 días. El cierre técnico se sustenta en Git; la interpretación financiera corresponde a los supuestos declarados.
+
+**Fuente documental:** [Reporte EVM original](https://github.com/AlvaroLTP/Taller-de-Proyectos-2---UC/blob/main/docs/04_Cierre/03%20Reporte%20de%20An%C3%A1lisis%20de%20Valor%20Ganado%20-%20EVM%20V_1_0_0.md).
